@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Workbook Manager</title>
+    <!-- CDN Libraries - Works offline once cached -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            color: white;
+            padding: 25px 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            opacity: 0.9;
+            font-size: 0.95em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            min-height: 600px;
+        }
+
+        .sidebar {
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+            padding: 20px;
+        }
+
+        .sidebar-section {
+            margin-bottom: 25px;
+        }
+
+        .sidebar-section h3 {
+            color: #2c3e50;
+            font-size: 1em;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #3498db;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #d68910;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-label {
+            display: block;
+            width: 100%;
+            padding: 12px 15px;
+            background: #ecf0f1;
+            border: 2px dashed #bdc3c7;
+            border-radius: 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #7f8c8d;
+        }
+
+        .file-label:hover {
+            border-color: #3498db;
+            color: #3498db;
+        }
+
+        .workspace {
+            padding: 20px;
+            background: #fff;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: #ecf0f1;
+            border: none;
+            border-radius: 6px 6px 0 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tab.active {
+            background: #3498db;
+            color: white;
+        }
+
+        .tab:hover:not(.active) {
+            background: #d5dbdb;
+        }
+
+        .tab-close {
+            background: none;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+            font-size: 1.2em;
+            padding: 0 5px;
+        }
+
+        .add-tab {
+            padding: 10px 15px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 6px 6px 0 0;
+            cursor: pointer;
+            font-size: 1.2em;
+        }
+
+        .data-grid-container {
+            overflow: auto;
+            max-height: 500px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+
+        th, td {
+            padding: 10px 12px;
+            text-align: left;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background: #34495e;
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        tr:hover {
+            background: #e8f4f8;
+        }
+
+        .panel {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .panel h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-item input {
+            width: auto;
+        }
+
+        .status-bar {
+            background: #2c3e50;
+            color: white;
+            padding: 10px 20px;
+            font-size: 0.85em;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5em;
+            cursor: pointer;
+            color: #7f8c8d;
+        }
+
+        .crosswalk-mapping {
+            display: grid;
+            grid-template-columns: 1fr 30px 1fr;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .mapping-arrow {
+            text-align: center;
+            color: #3498db;
+            font-size: 1.2em;
+        }
+
+        .info-box {
+            background: #e8f4f8;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .info-box h4 {
+            color: #2980b9;
+            margin-bottom: 8px;
+        }
+
+        .info-box p {
+            color: #555;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Excel Workbook Manager</h1>
+            <p>Create, Modify, and Crosswalk Excel Workbooks - 100% Offline Capable</p>
+        </header>
+
+        <div class="main-content">
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h3>📁 File Operations</h3>
+                    <label class="file-label">
+                        📥 Import Workbook
+                        <input type="file" id="importFile" accept=".xlsx,.xls">
+                    </label>
+                    <button class="btn btn-primary" onclick="app.createNewWorkbook()">
+                        📄 New Workbook
+                    </button>
+                    <button class="btn btn-success" onclick="app.exportWorkbook()">
+                        💾 Export Workbook
+                    </button>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>✨ Generate Data</h3>
+                    <button class="btn btn-warning" onclick="app.openGeneratorModal()">
+                        🔮 Pseudo-Data Generator
+                    </button>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>🔗 Crosswalk Tools</h3>
+                    <button class="btn btn-primary" onclick="app.openCrosswalkModal()">
+                        🔄 Create Crosswalk
+                    </button>
+                    <button class="btn btn-secondary" onclick="app.selectRandomRows()">
+                        🎲 Select Random Rows
+                    </button>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>📋 Sheet Management</h3>
+                    <button class="btn btn-primary" onclick="app.addSheet()">
+                        ➕ Add Sheet
+                    </button>
+                    <button class="btn btn-danger" onclick="app.deleteSheet()">
+                        🗑️ Delete Sheet
+                    </button>
+                </div>
+            </aside>
+
+            <main class="workspace">
+                <div id="welcomePanel" class="panel">
+                    <div class="info-box">
+                        <h4>Welcome to Excel Workbook Manager!</h4>
+                        <p>This tool allows you to create and modify Excel workbooks entirely in your browser. 
+                        You can import existing workbooks, generate pseudo-data, create crosswalks between datasets, 
+                        and export your work - all without needing a server or internet connection (after initial load).</p>
+                    </div>
+                    <h3>Quick Start:</h3>
+                    <ul style="margin-left: 20px; margin-top: 10px; line-height: 2;">
+                        <li>Click "New Workbook" to start fresh</li>
+                        <li>Click "Import Workbook" to load an existing file</li>
+                        <li>Use "Pseudo-Data Generator" to create sample data</li>
+                        <li>Create crosswalks to map data between sheets</li>
+                        <li>Export your work as .xlsx file</li>
+                    </ul>
+                </div>
+
+                <div id="workbookArea" class="hidden">
+                    <div class="tabs" id="sheetTabs">
+                        <!-- Tabs will be dynamically added here -->
+                    </div>
+
+                    <div class="data-grid-container">
+                        <table id="dataTable">
+                            <thead id="tableHead"></thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <div class="status-bar">
+            <span id="statusLeft">Ready</span>
+            <span id="statusRight">No workbook loaded</span>
+        </div>
+    </div>
+
+    <!-- Pseudo-Data Generator Modal -->
+    <div id="generatorModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🔮 Pseudo-Data Generator</h2>
+                <button class="modal-close" onclick="app.closeModal('generatorModal')">&times;</button>
+            </div>
+            
+            <div class="form-group">
+                <label>Sheet Name</label>
+                <input type="text" id="genSheetName" value="Generated Data">
+            </div>
+
+            <div class="form-group">
+                <label>Number of Rows</label>
+                <input type="number" id="genRowCount" value="100" min="1" max="10000">
+            </div>
+
+            <h3 style="margin: 20px 0 15px;">Select Columns to Generate:</h3>
+            <div class="checkbox-group">
+                <label class="checkbox-item">
+                    <input type="checkbox" id="genFirstName" checked> First Name
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" id="genLastName" checked> Last Name
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" id="genEmail" checked> Email
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" id="genInstitution"> Institution
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" id="genDate"> Date
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" id="genBoolean"> Boolean
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" id="genPhone"> Phone Number
+                </label>
+                <label class="checkbox-item">
+                    <input type="checkbox" id="genAddress"> Address
+                </label>
+            </div>
+
+            <h3 style="margin: 20px 0 15px;">Customization:</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Email Domain</label>
+                    <input type="text" id="emailDomain" value="example.com">
+                </div>
+                <div class="form-group">
+                    <label>Date Format</label>
+                    <select id="dateFormat">
+                        <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                        <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                        <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Date Range Start</label>
+                    <input type="date" id="dateStart" value="2020-01-01">
+                </div>
+                <div class="form-group">
+                    <label>Date Range End</label>
+                    <input type="date" id="dateEnd" value="2024-12-31">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Conditional Formatting</label>
+                <select id="conditionalFormat">
+                    <option value="none">None</option>
+                    <option value="alternate">Alternate Row Colors</option>
+                    <option value="highlight">Highlight Duplicates</option>
+                    <option value="gradient">Color Gradient (Numbers)</option>
+                </select>
+            </div>
+
+            <button class="btn btn-success" onclick="app.generateData()" style="margin-top: 20px;">
+                ✨ Generate Data
+            </button>
+        </div>
+    </div>
+
+    <!-- Crosswalk Modal -->
+    <div id="crosswalkModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🔄 Create Crosswalk</h2>
+                <button class="modal-close" onclick="app.closeModal('crosswalkModal')">&times;</button>
+            </div>
+
+            <div class="info-box">
+                <h4>What is a Crosswalk?</h4>
+                <p>A crosswalk maps columns from one dataset to another, allowing you to merge, transform, 
+                and synchronize data across multiple sheets. Changes cascade through formulas.</p>
+            </div>
+
+            <div class="form-group">
+                <label>Source Sheet</label>
+                <select id="crosswalkSource"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Target Sheet</label>
+                <select id="crosswalkTarget"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Crosswalk Sheet Name</label>
+                <input type="text" id="crosswalkSheetName" value="Crosswalk_Mapping">
+            </div>
+
+            <h3 style="margin: 20px 0 15px;">Column Mapping:</h3>
+            <div id="columnMappings"></div>
+
+            <div class="form-group" style="margin-top: 20px;">
+                <label>Include Formulas for Cascade Updates</label>
+                <select id="cascadeFormulas">
+                    <option value="vlookup">VLOOKUP</option>
+                    <option value="xlookup">XLOOKUP (Excel 365+)</option>
+                    <option value="index_match">INDEX/MATCH</option>
+                </select>
+            </div>
+
+            <button class="btn btn-success" onclick="app.createCrosswalk()" style="margin-top: 20px;">
+                🔗 Create Crosswalk
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Main Application Object
+        const app = {
+            workbook: null,
+            currentSheet: null,
+            sheetNames: [],
+            selectedRows: [],
+
+            // Initialize the application
+            init() {
+                this.setupEventListeners();
+                this.updateStatus('Ready');
+            },
+
+            // Setup event listeners
+            setupEventListeners() {
+                document.getElementById('importFile').addEventListener('change', (e) => this.handleFileImport(e));
+            },
+
+            // Update status bar
+            updateStatus(message, side = 'left') {
+                const element = side === 'left' ? document.getElementById('statusLeft') : document.getElementById('statusRight');
+                element.textContent = message;
+            },
+
+            // Create new workbook
+            createNewWorkbook() {
+                this.workbook = XLSX.utils.book_new();
+                this.sheetNames = [];
+                this.addSheet('Sheet1');
+                document.getElementById('welcomePanel').classList.add('hidden');
+                document.getElementById('workbookArea').classList.remove('hidden');
+                this.updateStatus('New workbook created');
+                this.updateStatus('Untitled Workbook', 'right');
+            },
+
+            // Handle file import
+            handleFileImport(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                this.updateStatus(`Loading ${file.name}...`);
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        this.workbook = XLSX.read(data, { type: 'array' });
+                        this.sheetNames = this.workbook.SheetNames;
+                        
+                        if (this.sheetNames.length > 0) {
+                            this.currentSheet = this.sheetNames[0];
+                            this.renderTabs();
+                            this.renderSheet(this.currentSheet);
+                            document.getElementById('welcomePanel').classList.add('hidden');
+                            document.getElementById('workbookArea').classList.remove('hidden');
+                            this.updateStatus(`Imported: ${file.name}`);
+                            this.updateStatus(`${this.sheetNames.length} sheet(s)`, 'right');
+                        }
+                    } catch (error) {
+                        this.updateStatus(`Error: ${error.message}`);
+                        alert('Error loading file: ' + error.message);
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+                event.target.value = ''; // Reset file input
+            },
+
+            // Render sheet tabs
+            renderTabs() {
+                const tabsContainer = document.getElementById('sheetTabs');
+                tabsContainer.innerHTML = '';
+
+                this.sheetNames.forEach((name, index) => {
+                    const tab = document.createElement('button');
+                    tab.className = `tab ${name === this.currentSheet ? 'active' : ''}`;
+                    tab.innerHTML = `
+                        ${name}
+                        <button class="tab-close" onclick="event.stopPropagation(); app.deleteSheetByName('${name}')">&times;</button>
+                    `;
+                    tab.onclick = () => this.switchSheet(name);
+                    tabsContainer.appendChild(tab);
+                });
+
+                const addTab = document.createElement('button');
+                addTab.className = 'add-tab';
+                addTab.textContent = '+';
+                addTab.onclick = () => this.addSheet();
+                tabsContainer.appendChild(addTab);
+            },
+
+            // Switch to different sheet
+            switchSheet(sheetName) {
+                this.currentSheet = sheetName;
+                this.renderTabs();
+                this.renderSheet(sheetName);
+                this.updateStatus(`Viewing: ${sheetName}`);
+            },
+
+            // Render sheet data
+            renderSheet(sheetName) {
+                if (!this.workbook || !this.workbook.Sheets[sheetName]) return;
+
+                const worksheet = this.workbook.Sheets[sheetName];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+                const tableHead = document.getElementById('tableHead');
+                const tableBody = document.getElementById('tableBody');
+
+                tableHead.innerHTML = '';
+                tableBody.innerHTML = '';
+
+                if (jsonData.length === 0) {
+                    tableHead.innerHTML = '<tr><th>No Data</th></tr>';
+                    return;
+                }
+
+                // Create header row
+                const headers = jsonData[0] || ['Column A'];
+                const headerRow = document.createElement('tr');
+                headers.forEach((header, i) => {
+                    const th = document.createElement('th');
+                    th.textContent = header || `Column ${String.fromCharCode(65 + i)}`;
+                    headerRow.appendChild(th);
+                });
+                tableHead.appendChild(headerRow);
+
+                // Create data rows
+                for (let i = 1; i < jsonData.length; i++) {
+                    const row = jsonData[i];
+                    if (!row || row.every(cell => cell === undefined || cell === null)) continue;
+
+                    const tr = document.createElement('tr');
+                    tr.dataset.row = i;
+                    
+                    headers.forEach((_, colIndex) => {
+                        const td = document.createElement('td');
+                        td.textContent = row[colIndex] !== undefined ? row[colIndex] : '';
+                        td.contentEditable = 'true';
+                        td.onblur = (e) => this.updateCell(i, colIndex, e.target.textContent);
+                        tr.appendChild(td);
+                    });
+                    
+                    tr.onclick = () => this.toggleRowSelection(i, tr);
+                    tableBody.appendChild(tr);
+                }
+
+                this.updateStatus(`${jsonData.length - 1} row(s), ${headers.length} column(s)`, 'right');
+            },
+
+            // Update cell value
+            updateCell(rowIndex, colIndex, value) {
+                if (!this.workbook || !this.currentSheet) return;
+
+                const worksheet = this.workbook.Sheets[this.currentSheet];
+                const cellRef = XLSX.utils.encode_cell({ r: rowIndex, c: colIndex });
+                
+                if (worksheet[cellRef]) {
+                    worksheet[cellRef].v = value;
+                } else {
+                    worksheet[cellRef] = { t: 's', v: value };
+                }
+
+                this.updateStatus(`Cell updated at row ${rowIndex + 1}`);
+            },
+
+            // Toggle row selection
+            toggleRowSelection(rowIndex, rowElement) {
+                const index = this.selectedRows.indexOf(rowIndex);
+                if (index > -1) {
+                    this.selectedRows.splice(index, 1);
+                    rowElement.style.background = '';
+                } else {
+                    this.selectedRows.push(rowIndex);
+                    rowElement.style.background = '#ffeaa7';
+                }
+                this.updateStatus(`${this.selectedRows.length} row(s) selected`, 'right');
+            },
+
+            // Add new sheet
+            addSheet(name = null) {
+                const sheetName = name || prompt('Enter sheet name:', `Sheet${this.sheetNames.length + 1}`);
+                if (!sheetName) return;
+
+                if (this.sheetNames.includes(sheetName)) {
+                    alert('Sheet name already exists!');
+                    return;
+                }
+
+                const worksheet = XLSX.utils.aoa_to_sheet([['Column A', 'Column B', 'Column C']]);
+                XLSX.utils.book_append_sheet(this.workbook, worksheet, sheetName);
+                this.sheetNames.push(sheetName);
+                this.currentSheet = sheetName;
+                this.renderTabs();
+                this.renderSheet(sheetName);
+                this.updateStatus(`Added sheet: ${sheetName}`);
+            },
+
+            // Delete sheet
+            deleteSheet() {
+                if (!this.currentSheet) return;
+                this.deleteSheetByName(this.currentSheet);
+            },
+
+            deleteSheetByName(sheetName) {
+                if (this.sheetNames.length <= 1) {
+                    alert('Cannot delete the last sheet!');
+                    return;
+                }
+
+                if (!confirm(`Delete sheet "${sheetName}"?`)) return;
+
+                XLSX.utils.book_delete_sheet(this.workbook, sheetName);
+                this.sheetNames = this.sheetNames.filter(n => n !== sheetName);
+                
+                if (this.currentSheet === sheetName) {
+                    this.currentSheet = this.sheetNames[0];
+                }
+                
+                this.renderTabs();
+                this.renderSheet(this.currentSheet);
+                this.updateStatus(`Deleted sheet: ${sheetName}`);
+            },
+
+            // Open generator modal
+            openGeneratorModal() {
+                if (!this.workbook) {
+                    alert('Please create or import a workbook first!');
+                    return;
+                }
+                document.getElementById('generatorModal').classList.remove('hidden');
+            },
+
+            // Close modal
+            closeModal(modalId) {
+                document.getElementById(modalId).classList.add('hidden');
+            },
+
+            // Generate pseudo-data
+            generateData() {
+                const sheetName = document.getElementById('genSheetName').value || 'Generated Data';
+                const rowCount = parseInt(document.getElementById('genRowCount').value) || 100;
+                
+                // Check if any columns are selected
+                const columns = [];
+                if (document.getElementById('genFirstName').checked) columns.push('First Name');
+                if (document.getElementById('genLastName').checked) columns.push('Last Name');
+                if (document.getElementById('genEmail').checked) columns.push('Email');
+                if (document.getElementById('genInstitution').checked) columns.push('Institution');
+                if (document.getElementById('genDate').checked) columns.push('Date');
+                if (document.getElementById('genBoolean').checked) columns.push('Active');
+                if (document.getElementById('genPhone').checked) columns.push('Phone');
+                if (document.getElementById('genAddress').checked) columns.push('Address');
+
+                if (columns.length === 0) {
+                    alert('Please select at least one column to generate!');
+                    return;
+                }
+
+                const emailDomain = document.getElementById('emailDomain').value || 'example.com';
+                const dateFormat = document.getElementById('dateFormat').value;
+                const dateStart = new Date(document.getElementById('dateStart').value);
+                const dateEnd = new Date(document.getElementById('dateEnd').value);
+
+                // Generate data
+                const data = [columns]; // Header row
+                
+                for (let i = 0; i < rowCount; i++) {
+                    const row = [];
+                    
+                    columns.forEach(col => {
+                        switch(col) {
+                            case 'First Name':
+                                row.push(this.getRandomFirstName());
+                                break;
+                            case 'Last Name':
+                                row.push(this.getRandomLastName());
+                                break;
+                            case 'Email':
+                                const fname = this.getRandomFirstName().toLowerCase();
+                                const lname = this.getRandomLastName().toLowerCase();
+                                row.push(`${fname}.${lname}@${emailDomain}`);
+                                break;
+                            case 'Institution':
+                                row.push(this.getRandomInstitution());
+                                break;
+                            case 'Date':
+                                row.push(this.formatDate(this.randomDate(dateStart, dateEnd), dateFormat));
+                                break;
+                            case 'Active':
+                                row.push(Math.random() > 0.5 ? 'TRUE' : 'FALSE');
+                                break;
+                            case 'Phone':
+                                row.push(this.generatePhoneNumber());
+                                break;
+                            case 'Address':
+                                row.push(this.generateAddress());
+                                break;
+                        }
+                    });
+                    
+                    data.push(row);
+                }
+
+                // Create worksheet
+                const worksheet = XLSX.utils.aoa_to_sheet(data);
+                
+                // Remove existing sheet if exists
+                if (this.sheetNames.includes(sheetName)) {
+                    XLSX.utils.book_delete_sheet(this.workbook, sheetName);
+                    this.sheetNames = this.sheetNames.filter(n => n !== sheetName);
+                }
+                
+                XLSX.utils.book_append_sheet(this.workbook, worksheet, sheetName);
+                this.sheetNames.push(sheetName);
+                this.currentSheet = sheetName;
+                this.renderTabs();
+                this.renderSheet(sheetName);
+                
+                this.closeModal('generatorModal');
+                this.updateStatus(`Generated ${rowCount} rows with ${columns.length} columns`);
+            },
+
+            // Data generators
+            firstNames: ['James', 'Mary', 'John', 'Patricia', 'Robert', 'Jennifer', 'Michael', 'Linda', 'William', 'Elizabeth', 'David', 'Barbara', 'Richard', 'Susan', 'Joseph', 'Jessica', 'Thomas', 'Sarah', 'Charles', 'Karen', 'Christopher', 'Lisa', 'Daniel', 'Nancy', 'Matthew', 'Betty', 'Anthony', 'Margaret', 'Mark', 'Sandra', 'Donald', 'Ashley', 'Steven', 'Kimberly', 'Paul', 'Emily', 'Andrew', 'Donna', 'Joshua', 'Michelle'],
+            lastNames: ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez', 'Hernandez', 'Lopez', 'Gonzalez', 'Wilson', 'Anderson', 'Thomas', 'Taylor', 'Moore', 'Jackson', 'Martin', 'Lee', 'Perez', 'Thompson', 'White', 'Harris', 'Sanchez', 'Clark', 'Ramirez', 'Lewis', 'Robinson'],
+            institutions: ['Harvard University', 'Stanford University', 'MIT', 'Yale University', 'Princeton University', 'Columbia University', 'University of Chicago', 'UCLA', 'UC Berkeley', 'University of Pennsylvania', 'Cornell University', 'Duke University', 'Northwestern University', 'Johns Hopkins University', 'University of Michigan'],
+
+            getRandomFirstName() {
+                return this.firstNames[Math.floor(Math.random() * this.firstNames.length)];
+            },
+
+            getRandomLastName() {
+                return this.lastNames[Math.floor(Math.random() * this.lastNames.length)];
+            },
+
+            getRandomInstitution() {
+                return this.institutions[Math.floor(Math.random() * this.institutions.length)];
+            },
+
+            randomDate(start, end) {
+                return new Date(start.getTime() + Math.random() * (end.getTime() - start.getTime()));
+            },
+
+            formatDate(date, format) {
+                const day = String(date.getDate()).padStart(2, '0');
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const year = date.getFullYear();
+
+                switch(format) {
+                    case 'MM/DD/YYYY': return `${month}/${day}/${year}`;
+                    case 'DD/MM/YYYY': return `${day}/${month}/${year}`;
+                    case 'YYYY-MM-DD': return `${year}-${month}-${day}`;
+                    default: return `${month}/${day}/${year}`;
+                }
+            },
+
+            generatePhoneNumber() {
+                const area = Math.floor(Math.random() * 800) + 200;
+                const prefix = Math.floor(Math.random() * 800) + 200;
+                const line = Math.floor(Math.random() * 9000) + 1000;
+                return `(${area}) ${prefix}-${line}`;
+            },
+
+            generateAddress() {
+                const streets = ['Main St', 'Oak Ave', 'Maple Dr', 'Cedar Ln', 'Washington Blvd', 'Park Way', 'Lake Rd', 'Hill Ct'];
+                const cities = ['Springfield', 'Riverside', 'Franklin', 'Clinton', 'Madison', 'Georgetown', 'Fairview', 'Bristol'];
+                const states = ['CA', 'TX', 'FL', 'NY', 'PA', 'IL', 'OH', 'GA', 'NC', 'MI'];
+                
+                const number = Math.floor(Math.random() * 9000) + 100;
+                const street = streets[Math.floor(Math.random() * streets.length)];
+                const city = cities[Math.floor(Math.random() * cities.length)];
+                const state = states[Math.floor(Math.random() * states.length)];
+                const zip = Math.floor(Math.random() * 89999) + 10000;
+                
+                return `${number} ${street}, ${city}, ${state} ${zip}`;
+            },
+
+            // Select random rows
+            selectRandomRows() {
+                if (!this.currentSheet) {
+                    alert('Please select a sheet first!');
+                    return;
+                }
+
+                const count = prompt('How many random rows to select?', '10');
+                const numRows = parseInt(count) || 10;
+
+                const tbody = document.getElementById('tableBody');
+                const rows = Array.from(tbody.querySelectorAll('tr'));
+                
+                if (rows.length === 0) {
+                    alert('No data rows available!');
+                    return;
+                }
+
+                // Clear previous selections
+                this.selectedRows = [];
+                rows.forEach(row => row.style.background = '');
+
+                // Select random rows
+                const shuffled = rows.sort(() => 0.5 - Math.random());
+                const selected = shuffled.slice(0, Math.min(numRows, rows.length));
+                
+                selected.forEach(row => {
+                    const rowIndex = parseInt(row.dataset.row);
+                    this.selectedRows.push(rowIndex);
+                    row.style.background = '#ffeaa7';
+                });
+
+                this.updateStatus(`${this.selectedRows.length} random row(s) selected`, 'right');
+            },
+
+            // Open crosswalk modal
+            openCrosswalkModal() {
+                if (!this.workbook || this.sheetNames.length < 2) {
+                    alert('You need at least 2 sheets to create a crosswalk!');
+                    return;
+                }
+
+                const sourceSelect = document.getElementById('crosswalkSource');
+                const targetSelect = document.getElementById('crosswalkTarget');
+                
+                sourceSelect.innerHTML = '';
+                targetSelect.innerHTML = '';
+                
+                this.sheetNames.forEach(name => {
+                    const option1 = document.createElement('option');
+                    option1.value = name;
+                    option1.textContent = name;
+                    sourceSelect.appendChild(option1);
+                    
+                    const option2 = document.createElement('option');
+                    option2.value = name;
+                    option2.textContent = name;
+                    targetSelect.appendChild(option2);
+                });
+
+                // Setup column mapping UI
+                this.setupColumnMapping();
+                
+                document.getElementById('crosswalkModal').classList.remove('hidden');
+            },
+
+            // Setup column mapping interface
+            setupColumnMapping() {
+                const sourceSelect = document.getElementById('crosswalkSource');
+                const mappingsDiv = document.getElementById('columnMappings');
+                
+                sourceSelect.onchange = () => {
+                    const worksheet = this.workbook.Sheets[sourceSelect.value];
+                    const data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    const columns = data[0] || [];
+                    
+                    mappingsDiv.innerHTML = '';
+                    columns.forEach((col, index) => {
+                        const mapping = document.createElement('div');
+                        mapping.className = 'crosswalk-mapping';
+                        mapping.innerHTML = `
+                            <input type="text" value="${col}" readonly style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                            <span class="mapping-arrow">→</span>
+                            <select id="map_${index}" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                                <option value="">-- Select Target Column --</option>
+                            </select>
+                        `;
+                        mappingsDiv.appendChild(mapping);
+                    });
+                };
+
+                // Trigger initial load
+                sourceSelect.onchange();
+            },
+
+            // Create crosswalk
+            createCrosswalk() {
+                const sourceSheet = document.getElementById('crosswalkSource').value;
+                const targetSheet = document.getElementById('crosswalkTarget').value;
+                const crosswalkName = document.getElementById('crosswalkSheetName').value || 'Crosswalk_Mapping';
+                const formulaType = document.getElementById('cascadeFormulas').value;
+
+                if (sourceSheet === targetSheet) {
+                    alert('Source and target sheets must be different!');
+                    return;
+                }
+
+                // Get source columns
+                const sourceWorksheet = this.workbook.Sheets[sourceSheet];
+                const sourceData = XLSX.utils.sheet_to_json(sourceWorksheet, { header: 1 });
+                const sourceColumns = sourceData[0] || [];
+
+                // Build mappings
+                const mappings = [];
+                sourceColumns.forEach((col, index) => {
+                    const select = document.getElementById(`map_${index}`);
+                    if (select && select.value) {
+                        mappings.push({
+                            source: col,
+                            sourceIndex: index,
+                            target: select.value
+                        });
+                    }
+                });
+
+                if (mappings.length === 0) {
+                    alert('Please map at least one column!');
+                    return;
+                }
+
+                // Create crosswalk sheet
+                const crosswalkData = [['Source Column', 'Target Column', 'Formula']];
+                
+                mappings.forEach((map, rowIndex) => {
+                    let formula = '';
+                    switch(formulaType) {
+                        case 'vlookup':
+                            formula = `=VLOOKUP(A2,'${sourceSheet}'!$A:$Z,MATCH("${map.target}",'${sourceSheet}'!$1:$1,0),FALSE)`;
+                            break;
+                        case 'xlookup':
+                            formula = `=XLOOKUP(A2,'${sourceSheet}'!$A:$A,'${sourceSheet}'!$${String.fromCharCode(65 + map.sourceIndex)}:$${String.fromCharCode(65 + map.sourceIndex)})`;
+                            break;
+                        case 'index_match':
+                            formula = `=INDEX('${sourceSheet}'!$${String.fromCharCode(65 + map.sourceIndex)}:$${String.fromCharCode(65 + map.sourceIndex)},MATCH(A2,'${sourceSheet}'!$A:$A,0))`;
+                            break;
+                    }
+                    
+                    crosswalkData.push([map.source, map.target, formula]);
+                });
+
+                const crosswalkWorksheet = XLSX.utils.aoa_to_sheet(crosswalkData);
+                
+                // Remove existing if exists
+                if (this.sheetNames.includes(crosswalkName)) {
+                    XLSX.utils.book_delete_sheet(this.workbook, crosswalkName);
+                    this.sheetNames = this.sheetNames.filter(n => n !== crosswalkName);
+                }
+                
+                XLSX.utils.book_append_sheet(this.workbook, crosswalkWorksheet, crosswalkName);
+                this.sheetNames.push(crosswalkName);
+                this.currentSheet = crosswalkName;
+                this.renderTabs();
+                this.renderSheet(crosswalkName);
+                
+                this.closeModal('crosswalkModal');
+                this.updateStatus(`Crosswalk created: ${mappings.length} column mappings`);
+            },
+
+            // Export workbook
+            exportWorkbook() {
+                if (!this.workbook) {
+                    alert('No workbook to export!');
+                    return;
+                }
+
+                const fileName = prompt('Enter file name:', 'workbook.xlsx') || 'workbook.xlsx';
+                
+                try {
+                    XLSX.writeFile(this.workbook, fileName.endsWith('.xlsx') ? fileName : fileName + '.xlsx');
+                    this.updateStatus(`Exported: ${fileName}`);
+                } catch (error) {
+                    this.updateStatus(`Export error: ${error.message}`);
+                    alert('Error exporting file: ' + error.message);
+                }
+            }
+        };
+
+        // Initialize app when DOM is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+    </script>
+</body>
+</html>
