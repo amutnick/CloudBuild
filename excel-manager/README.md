@@ -1,256 +1,146 @@
 # Excel Workbook Manager
 
-A powerful, browser-based Excel workbook manager that creates, modifies, imports, and exports Excel workbooks entirely offline (after initial CDN load). No server, Node.js, npm, Python, or frameworks required.
+A powerful, offline-capable Excel workbook management application that runs entirely in your browser. Create, modify, and manipulate Excel workbooks with advanced features like pseudo-data generation, crosswalk mapping, and dynamic row selection.
 
-![Excel Workbook Manager](https://img.shields.io/badge/version-1.0.0-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+## Features
 
-## ✨ Features
+### Core Functionality
+- **Create Workbooks from Scratch** - Generate new Excel workbooks with custom sheets
+- **Import Existing Workbooks** - Load and parse .xlsx files directly in the browser
+- **Export Workbooks** - Save your work as .xlsx files
+- **Multi-Sheet Management** - Add, delete, and switch between multiple sheets
+- **Inline Cell Editing** - Edit data directly in the spreadsheet interface
 
-### 📊 Workbook Management
-- **Create new workbooks** from scratch
-- **Import existing Excel files** (.xlsx, .xls)
-- **Export workbooks** as .xlsx files
-- **Multi-sheet support** with easy navigation
-- **Add/delete sheets** with custom configurations
-
-### 🎲 Pseudo-Data Generation
+### Pseudo-Data Generation
 Generate realistic test data with customizable options:
-- **First Name** & **Last Name** (80+ first names, 60+ last names)
-- **E-Mail** with customizable domain (e.g., change to `company.com`)
-- **Institution** (30+ universities worldwide)
-- **Dates** (random dates within configurable range)
-- **Boolean values** (true/false)
-- **Phone numbers** (formatted US style)
-- **Addresses** (complete street addresses)
+- First Name / Last Name
+- E-Mail (with options to replace entire email or just name portion)
+- Custom Email Domain
+- Institution Names
+- Dates (random dates within range)
+- Boolean Values
+- Phone Numbers
+- Addresses
 
-### 🔗 Crosswalk Mapping
-Create relationships between sheets with automatic formula generation:
-- **VLOOKUP** formulas
-- **XLOOKUP** formulas (Excel 365+)
-- **INDEX/MATCH** formulas
-- **Column mapping** interface
-- **Cascade updates** across linked sheets
+### Crosswalk Mapping
+- Create formula-based crosswalks between sheets
+- Support for VLOOKUP, XLOOKUP, and INDEX/MATCH formulas
+- Dynamic column mapping visualization
+- Automatic formula generation
 
-### 📝 Spreadsheet Editor
-- **Inline cell editing** with Handsontable
-- **Context menu** for common operations
-- **Auto-sync** changes to workbook
-- **Row/column headers** for easy navigation
-- **Auto-wrap text** for better readability
+### Advanced Features
+- **Random Row Selection** - Select random rows and copy/move to new sheets
+- **Dynamic Column Detection** - Automatically detects columns from imported data
+- **Formula Support** - Full formula calculation engine via HyperFormula
+- **Statistics Dashboard** - Real-time stats on sheets, rows, and columns
 
-### 🎯 Random Row Selection
-- Select random rows from any sheet
-- **Copy** selected rows to new sheet
-- **Move** selected rows (removes from original)
-- Configurable sample size
+## Technology Stack
 
-### 💻 Technical Features
-- **100% offline capable** after initial CDN cache
-- **Works with file:// protocol** - no server needed
-- **No frameworks** - pure vanilla JavaScript
-- **Modern CSS** with custom properties
-- **Responsive design** for various screen sizes
-- **Keyboard shortcuts** (Ctrl+S to export, ESC to close modals)
-- **Toast notifications** for user feedback
+### Libraries (CDN-based, works offline after first load)
+- **SheetJS (xlsx.full.min.js)** - Excel file parsing and generation
+- **Handsontable** - Spreadsheet UI component
+- **HyperFormula** - Formula calculation engine
+- **FileSaver.js** - File export functionality
+- **GSAP** - Smooth animations and transitions
 
-## 🚀 Quick Start
+### No Server Required
+- Runs entirely in the browser using `file://` protocol
+- No Node.js, npm, Python, or any server-side dependencies
+- No frameworks like React, Vue, or Angular
+- Pure vanilla JavaScript with modern ES6+ features
 
-### Installation
-No installation required! Simply:
+## Installation & Usage
 
-1. Download or clone this repository
-2. Open `index.html` in your web browser
-3. Start creating and managing Excel workbooks
+1. **Download/Clone** the `excel-manager` folder
+2. **Open** `index.html` in any modern web browser (Chrome, Firefox, Edge, Safari)
+3. **Start Using** - No installation or setup required!
 
-### Usage
-
-#### Creating a New Workbook
-1. Click **"New Workbook"** button
-2. An empty workbook with one sheet is created
-
-#### Generating Pseudo-Data
-1. Use the sidebar form to configure data options:
-   - Enter sheet name
-   - Set number of rows (1-10,000)
-   - Check desired fields (First Name, Last Name, E-Mail, etc.)
-   - Customize email domain if needed
-2. Click **"Generate Sheet"**
-3. Data is generated and added to your workbook
-
-#### Importing Existing Workbooks
-1. Click **"Import Workbook"**
-2. Select an `.xlsx` or `.xls` file
-3. All sheets are loaded and displayed in the sidebar
-
-#### Editing Data
-1. Click on any cell in the spreadsheet
-2. Type to edit
-3. Changes auto-save to the workbook
-
-#### Creating Crosswalks
-1. Ensure you have at least 2 sheets with data
-2. In the Crosswalk Mapping panel:
-   - Select source sheet
-   - Select target sheet
-   - Map columns using dropdowns
-   - Choose formula type (VLOOKUP, XLOOKUP, INDEX/MATCH)
-3. Click **"Create Crosswalk Sheet"**
-4. A new sheet with formulas linking the data is created
-
-#### Selecting Random Rows
-1. Click **"Select Random Rows"**
-2. Configure:
-   - Number of rows to select
-   - Action (Copy or Move)
-   - New sheet name
-3. Click **"Select Rows"**
-
-#### Exporting
-1. Click **"Export Workbook"**
-2. File downloads as `.xlsx`
-3. Open in Excel, Google Sheets, or compatible software
-
-## 📁 Project Structure
-
+### File Structure
 ```
 excel-manager/
-├── index.html              # Main application entry point
+├── index.html          # Main application file
 ├── css/
-│   └── style.css          # Modern CSS styling
+│   └── style.css       # Modern CSS styling
 ├── js/
-│   ├── app.js             # Main application logic
-│   └── data-generator.js  # Pseudo-data generation module
-├── libs/                   # Optional local library storage
-├── README.md              # This file
-└── TODO.md                # Development roadmap
+│   ├── app.js          # Main application logic
+│   └── data-generator.js  # Pseudo-data generation
+├── libs/               # (Optional) Local library storage
+├── README.md           # This file
+└── TODO.md             # Development roadmap
 ```
 
-## 🛠️ Technical Stack
+## Usage Guide
 
-| Technology | Purpose |
-|------------|---------|
-| HTML5 | Semantic markup |
-| CSS3 | Modern styling with custom properties |
-| Vanilla JavaScript (ES6+) | Application logic |
-| SheetJS (XLSX) | Excel parsing and writing |
-| Handsontable | Spreadsheet UI component |
-| HyperFormula | Formula evaluation engine |
-| FileSaver.js | File download handling |
-| Google Fonts (Inter) | Typography |
+### Creating a New Workbook
+1. Click "New Workbook" button
+2. An empty workbook with one sheet will be created
+3. Use the sidebar to generate pseudo-data or add sheets
 
-## ⚙️ Configuration Options
+### Importing an Existing Workbook
+1. Click "Import Workbook"
+2. Select a .xlsx file from your computer
+3. All sheets and data will be loaded into the interface
 
-### Pseudo-Data Generator
+### Generating Pseudo-Data
+1. In the sidebar, configure your data options:
+   - Sheet name
+   - Number of rows
+   - Data fields (First Name, Last Name, Email, etc.)
+   - Email mode (Replace Entire Email vs Replace Name Only)
+   - Email domain
+2. Click "Generate Sheet"
 
-| Option | Description | Default |
-|--------|-------------|---------|
-| Sheet Name | Name for the generated sheet | Sheet1 |
-| Number of Rows | How many rows to generate | 100 |
-| First Name | Include first names | ✓ |
-| Last Name | Include last names | ✓ |
-| E-Mail | Include email addresses | ✓ |
-| Email Domain | Domain for email addresses | example.com |
-| Institution | Include institution names | ✓ |
-| Dates | Include random dates | ✓ |
-| Boolean Values | Include true/false values | ☐ |
-| Phone | Include phone numbers | ☐ |
-| Address | Include full addresses | ☐ |
+### Creating Crosswalks
+1. Import or create at least two sheets with data
+2. The Crosswalk Panel will appear automatically
+3. Select source and target sheets
+4. Choose formula type (VLOOKUP, XLOOKUP, INDEX/MATCH)
+5. Click "Create Crosswalk Sheet"
 
-### Crosswalk Formulas
+### Selecting Random Rows
+1. Open a sheet with data
+2. Click "Select Random Rows"
+3. Specify number of rows and action (copy/move)
+4. A new sheet will be created with selected rows
 
-| Formula Type | Excel Version | Description |
-|--------------|---------------|-------------|
-| VLOOKUP | All versions | Classic vertical lookup |
-| XLOOKUP | Excel 365+ | Modern, more flexible lookup |
-| INDEX/MATCH | All versions | Powerful combination for lookups |
+## Browser Compatibility
 
-## 🌐 Browser Compatibility
+- Chrome 80+
+- Firefox 75+
+- Edge 80+
+- Safari 13+
 
-| Browser | Version | Status |
-|---------|---------|--------|
-| Chrome | 80+ | ✅ Fully Supported |
-| Firefox | 75+ | ✅ Fully Supported |
-| Edge | 80+ | ✅ Fully Supported |
-| Safari | 13+ | ✅ Fully Supported |
-| Opera | 67+ | ✅ Fully Supported |
+## Offline Usage
 
-## 🔒 Privacy & Security
+After the initial load (which fetches CDN libraries), the application works completely offline:
+- Libraries are cached by the browser
+- All processing happens locally
+- No internet connection required for subsequent uses
 
-- **100% Client-Side**: All processing happens in your browser
-- **No Server**: No data is sent to any server
-- **No Tracking**: No analytics or tracking scripts
-- **Offline Capable**: Works without internet after initial load
-- **File Protocol Safe**: Designed to work with `file://` protocol
+## Privacy & Security
 
-## ⚠️ Limitations
+- **100% Local Processing** - No data leaves your computer
+- **No Tracking** - No analytics or telemetry
+- **No Server** - Nothing is uploaded anywhere
+- **File Security** - Files are processed in browser memory only
 
-- **Memory**: Large datasets (10,000+ rows) may impact browser performance
-- **Formulas**: Written to Excel file but evaluated when opened in Excel
-- **Macros**: VBA macros are not supported
-- **Charts**: Chart creation not yet implemented
-- **Real-time Collaboration**: Single-user only
+## Performance Notes
 
-## 📋 Keyboard Shortcuts
+- Uses `xlsx.full.min.js` for better performance with large datasets
+- Virtual scrolling via Handsontable for efficient rendering
+- Optimized for datasets up to 10,000 rows
+- For very large files (>50MB), consider splitting into smaller workbooks
 
-| Shortcut | Action |
-|----------|--------|
-| `Ctrl + S` | Export workbook |
-| `ESC` | Close modal dialogs |
-| `Ctrl + N` | Create new workbook (future) |
-| `Ctrl + O` | Import workbook (future) |
+## Known Limitations
 
-## 🐛 Troubleshooting
+- Browser memory limits apply (typically 1-2GB depending on browser)
+- Some Excel features (macros, complex formatting) may not be fully preserved
+- Very large datasets may cause slower performance
 
-### Issue: File won't import
-**Solution**: Ensure the file is a valid `.xlsx` or `.xls` format. Older `.xls` files may have limited support.
+## License
 
-### Issue: Export doesn't work
-**Solution**: Check browser pop-up blocker settings. The download may be blocked.
+This project is provided as-is for educational and personal use.
 
-### Issue: Slow performance with large datasets
-**Solution**: Try reducing the number of rows or columns. Consider splitting data across multiple sheets.
+## Support
 
-### Issue: Formulas don't calculate
-**Solution**: Formulas are written to the file but calculated when opened in Excel or compatible software.
-
-### Issue: App doesn't load offline
-**Solution**: Clear browser cache and reload the page while online first to cache the CDN libraries.
-
-## 🗺️ Roadmap
-
-See [TODO.md](./TODO.md) for the complete development roadmap.
-
-### Upcoming Features (Phase 15)
-- [ ] Conditional formatting rules UI
-- [ ] Data validation rules
-- [ ] Chart creation
-- [ ] Pivot tables
-- [ ] Undo/redo stack
-- [ ] Search and replace
-- [ ] Column sorting/filtering UI
-
-## 🤝 Contributing
-
-This is a standalone tool designed for offline use. If you find bugs or have suggestions:
-
-1. Check the TODO.md for planned features
-2. Test thoroughly with different Excel files
-3. Report issues with detailed steps to reproduce
-
-## 📄 License
-
-MIT License - Feel free to use, modify, and distribute.
-
-## 🙏 Acknowledgments
-
-- [SheetJS](https://sheetjs.com/) - Excel parsing and writing
-- [Handsontable](https://handsontable.com/) - Spreadsheet component
-- [HyperFormula](https://hyperformula.handsontable.com/) - Formula engine
-- [FileSaver.js](https://github.com/eligrey/FileSaver.js) - File saving
-
----
-
-**Created with ❤️ for offline productivity**
-
-For questions or support, open an issue on the repository.
+For issues or questions, please check the TODO.md file for development status and planned features.

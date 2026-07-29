@@ -19,14 +19,13 @@
 <body>
     <div class="app-container">
         <!-- Header -->
-        <header class="app-header">
+        <header class="app-header gs-reveal">
             <h1>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                     <polyline points="14 2 14 8 20 8"></polyline>
                     <line x1="16" y1="13" x2="8" y2="13"></line>
                     <line x1="16" y1="17" x2="8" y2="17"></line>
-                    <polyline points="10 9 9 9 8 9"></polyline>
                 </svg>
                 Excel Workbook Manager
             </h1>
@@ -62,7 +61,7 @@
         <!-- Main Content -->
         <div class="main-content">
             <!-- Sidebar -->
-            <aside class="sidebar">
+            <aside class="sidebar gs-reveal">
                 <!-- Generate Data Section -->
                 <section class="sidebar-section">
                     <h2 class="sidebar-title">Generate Pseudo Data</h2>
@@ -98,9 +97,20 @@
                         </label>
                     </div>
                     
-                    <div class="form-group">
-                        <label class="form-label">Email Domain</label>
+                    <div class="form-group email-options">
+                        <label class="form-label">Email Options</label>
+                        <div class="email-option-row">
+                            <label class="radio-label">
+                                <input type="radio" name="emailMode" value="full" checked>
+                                Replace Entire Email
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="emailMode" value="nameonly">
+                                Replace Name Only
+                            </label>
+                        </div>
                         <input type="text" class="form-input" id="emailDomain" value="example.com" placeholder="example.com">
+                        <small class="form-hint">Keep domain to replace only first/last name portion</small>
                     </div>
                     
                     <div class="form-group">
@@ -165,7 +175,7 @@
             </aside>
 
             <!-- Spreadsheet Area -->
-            <main>
+            <main class="gs-reveal">
                 <div id="spreadsheetContainer" class="spreadsheet-container" style="display: none;">
                     <div class="spreadsheet-header">
                         <div class="spreadsheet-title">
@@ -221,7 +231,7 @@
         </div>
 
         <!-- Crosswalk Panel (hidden until data is loaded) -->
-        <div id="crosswalkPanel" class="crosswalk-panel" style="display: none;">
+        <div id="crosswalkPanel" class="crosswalk-panel gs-reveal">
             <div class="crosswalk-header">
                 <h2 class="crosswalk-title">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
@@ -314,7 +324,7 @@
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" data-modal="addSheetModal">Cancel</button>
-                <button class="btn btn-primary" id="btnConfirmAddSheet">Add Sheet</button>
+                <button class="btn btn-primary" id="btnConfirmAddSheet">Create Sheet</button>
             </div>
         </div>
     </div>
@@ -345,7 +355,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">New Sheet Name</label>
-                    <input type="text" class="form-input" id="selectedRowsSheetName" placeholder="SelectedRows">
+                    <input type="text" class="form-input" id="selectedRowsSheetName" placeholder="Selected_Rows">
                 </div>
             </div>
             <div class="modal-footer">
@@ -358,17 +368,19 @@
     <!-- Toast Container -->
     <div class="toast-container" id="toastContainer"></div>
 
-    <!-- Scripts -->
-    <!-- SheetJS for Excel parsing/writing -->
+    <!-- Libraries (CDN - work offline after first load) -->
+    <!-- SheetJS Full for better performance with large datasets -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <!-- FileSaver for downloading files -->
+    <!-- FileSaver for saving files -->
     <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
-    <!-- HyperFormula for formula engine -->
-    <script src="https://cdn.jsdelivr.net/npm/hyperformula@2.4.0/dist/hyperformula.full.min.js"></script>
-    <!-- Handsontable for spreadsheet UI -->
+    <!-- Handsontable -->
     <script src="https://cdn.jsdelivr.net/npm/handsontable@13.1.0/dist/handsontable.full.min.js"></script>
+    <!-- HyperFormula for formula calculation -->
+    <script src="https://cdn.jsdelivr.net/npm/hyperformula@2.3.0/dist/hyperformula.full.min.js"></script>
+    <!-- GSAP for animations -->
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
     
-    <!-- App Scripts -->
+    <!-- Application Scripts -->
     <script src="js/data-generator.js"></script>
     <script src="js/app.js"></script>
 </body>
