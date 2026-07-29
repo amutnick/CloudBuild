@@ -36,9 +36,9 @@ Generate realistic test data with customizable options:
 
 ## Technology Stack
 
-### Libraries (CDN-based, works offline after first load)
+### Libraries (All local - 100% offline)
 - **SheetJS (xlsx.full.min.js)** - Excel file parsing and generation
-- **Handsontable** - Spreadsheet UI component
+- **Handsontable** - Spreadsheet UI component with virtual scrolling
 - **HyperFormula** - Formula calculation engine
 - **FileSaver.js** - File export functionality
 - **GSAP** - Smooth animations and transitions

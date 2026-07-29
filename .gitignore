@@ -1,82 +1,16 @@
-```
-# Dependencies
-node_modules/
+# Examples
+- src/main.py
+- README.md
+- config.json
 
-# Build artifacts
-dist/
-build/
-*.min.js
-*.min.css
-*.bundle.js
+# Deleted files:
+- old/unused.py
 
-# Logs and temp files
-*.log
-*.tmp
-*.temp
+# Modified files:
+- utils.py
 
-# Environment
-.env
-.env.local
-.env.*
+# Current .gitignore Content
+(empty)
 
-# Editors
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Coverage
-coverage/
-htmlcov/
-*.coverage
-
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
-env/
-venv/
-.venv/
-pip-log.txt
-pip-selfcheck.json
-
-# Compiled and binary
-*.class
-*.o
-*.obj
-*.exe
-*.dll
-*.so
-*.a
-*.out
-
-# Compressed
-*.zip
-*.gz
-*.tar
-*.tgz
-*.bz2
-*.xz
-*.7z
-*.rar
-*.zst
-*.lz4
-*.lzh
-*.cab
-*.arj
-*.rpm
-*.deb
-*.Z
-*.lz
-*.lzo
-*.tar.gz
-*.tar.bz2
-*.tar.xz
-*.tar.zst
-```
+# Expected Output
+(empty - output nothing)

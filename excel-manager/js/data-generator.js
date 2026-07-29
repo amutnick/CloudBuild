@@ -114,7 +114,7 @@ const DataGenerator = {
                 `${cleanFirst}${cleanLast[0]}`,
                 `${cleanFirst}_${cleanLast}`
             ];
-            return this.randomItem(formats);
+            return `${this.randomItem(formats)}@${domain}`;
         } else {
             // Full email generation
             const formats = [

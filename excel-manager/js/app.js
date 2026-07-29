@@ -248,7 +248,9 @@ class ExcelWorkbookManager {
             this.showToast(`Generated sheet "${sheetName}" with ${rowCount} rows`, 'success');
         } else {
             this.createNewWorkbook();
-            XLSX.utils.book_delete_sheet(this.workbook, 'Sheet1');
+            // Remove default Sheet1 by filtering it out
+            this.workbook.SheetNames = this.workbook.SheetNames.filter(name => name !== 'Sheet1');
+            delete this.workbook.Sheets['Sheet1'];
             this.addSheetToWorkbook(sheetName, data);
             delete this.sheetData['Sheet1'];
             this.updateUI();
@@ -404,7 +406,8 @@ class ExcelWorkbookManager {
         this.sheetData[sheetName] = fullData;
         
         const worksheet = XLSX.utils.aoa_to_sheet(fullData);
-        XLSX.utils.book_update_sheet(this.workbook, sheetName, worksheet);
+        // Update the workbook sheets object and SheetNames array directly
+        this.workbook.Sheets[sheetName] = worksheet;
     }
     
     updateCrosswalkPanel() {
@@ -524,21 +527,43 @@ class ExcelWorkbookManager {
         const headers = currentData[0];
         const dataRows = currentData.slice(1);
         
-        const shuffled = [...dataRows].sort(() => Math.random() - 0.5);
-        const selected = shuffled.slice(0, Math.min(count, dataRows.length));
+        // Find email column index for deduplication
+        const emailIndex = headers.findIndex(h => h && h.toString().toLowerCase().includes('email'));
+        
+        // Deduplicate rows based on email or first column
+        const uniqueMap = new Map();
+        dataRows.forEach(row => {
+            const key = emailIndex !== -1 ? row[emailIndex] : row[0];
+            if (key && !uniqueMap.has(key)) {
+                uniqueMap.set(key, row);
+            }
+        });
+        
+        const uniqueRows = Array.from(uniqueMap.values());
+        
+        // Shuffle unique rows and select
+        const shuffled = [...uniqueRows].sort(() => Math.random() - 0.5);
+        const selected = shuffled.slice(0, Math.min(count, uniqueRows.length));
         
         const newData = [headers, ...selected];
         
         if (action === 'move') {
-            const remaining = dataRows.filter(row => !selected.includes(row));
+            const remaining = uniqueRows.filter(row => !selected.includes(row));
             this.sheetData[this.workbook.SheetNames[this.currentSheetIndex]] = [headers, ...remaining];
             this.renderCurrentSheet();
+        }
+        
+        // Remove existing sheet with same name if it exists
+        if (this.workbook.SheetNames.includes(newSheetName)) {
+            this.workbook.SheetNames = this.workbook.SheetNames.filter(name => name !== newSheetName);
+            delete this.workbook.Sheets[newSheetName];
+            delete this.sheetData[newSheetName];
         }
         
         this.addSheetToWorkbook(newSheetName, newData);
         this.updateUI();
         this.closeModal('selectRowsModal');
-        this.showToast(`Selected ${selected.length} rows to "${newSheetName}"`, 'success');
+        this.showToast(`Selected ${selected.length} unique rows to "${newSheetName}"`, 'success');
     }
     
     deleteCurrentSheet() {
@@ -548,7 +573,9 @@ class ExcelWorkbookManager {
         }
         
         const sheetName = this.workbook.SheetNames[this.currentSheetIndex];
-        XLSX.utils.book_delete_sheet(this.workbook, sheetName);
+        // Manually remove sheet from workbook structure
+        this.workbook.SheetNames = this.workbook.SheetNames.filter(name => name !== sheetName);
+        delete this.workbook.Sheets[sheetName];
         delete this.sheetData[sheetName];
         
         this.currentSheetIndex = Math.max(0, this.currentSheetIndex - 1);
@@ -563,7 +590,9 @@ class ExcelWorkbookManager {
         }
         
         const sheetName = this.workbook.SheetNames[index];
-        XLSX.utils.book_delete_sheet(this.workbook, sheetName);
+        // Manually remove sheet from workbook structure
+        this.workbook.SheetNames = this.workbook.SheetNames.filter(name => name !== sheetName);
+        delete this.workbook.Sheets[sheetName];
         delete this.sheetData[sheetName];
         
         if (index === this.currentSheetIndex) {
