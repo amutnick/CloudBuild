@@ -266,7 +266,7 @@ class ExcelWorkbookManager {
         if (!this.workbook || this.workbook.SheetNames.length === 0) {
             this.elements.spreadsheetContainer.style.display = 'none';
             this.elements.emptyState.style.display = 'block';
-            this.elements.crosswalkPanel.style.display = 'none';
+            this.elements.crosswalkPanel.classList.remove('active');
             this.elements.btnExport.disabled = true;
             this.elements.btnAddSheet.disabled = true;
             return;
@@ -274,7 +274,7 @@ class ExcelWorkbookManager {
         
         this.elements.spreadsheetContainer.style.display = 'block';
         this.elements.emptyState.style.display = 'none';
-        this.elements.crosswalkPanel.style.display = 'block';
+        this.elements.crosswalkPanel.classList.add('active');
         this.elements.btnExport.disabled = false;
         this.elements.btnAddSheet.disabled = false;
         

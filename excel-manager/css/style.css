@@ -459,6 +459,11 @@ body {
     padding: 1.5rem;
     box-shadow: var(--shadow-md);
     margin-top: 2rem;
+    display: none;
+}
+
+.crosswalk-panel.active {
+    display: block;
 }
 
 .crosswalk-header {
