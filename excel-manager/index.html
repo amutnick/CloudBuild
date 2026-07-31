@@ -31,7 +31,7 @@
                 Excel Workbook Manager
             </h1>
             <div class="header-actions">
-                <button class="btn btn-primary" id="btnNewWorkbook">
+                <button class="btn btn-primary" id="btnNewWorkbook" type="button">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                         <polyline points="14 2 14 8 20 8"></polyline>
@@ -64,91 +64,209 @@
             <!-- Sidebar -->
             <aside class="sidebar">
                 <!-- Generate Data Section -->
-                <section class="sidebar-section">
-                    <h2 class="sidebar-title">Generate Pseudo Data</h2>
+                <section class="sidebar-section" role="region" aria-labelledby="pseudoDataGenerationTitle">
+                    <h2 class="sidebar-title" id="pseudoDataGenerationTitle">Pseudo Data Generation</h2>
+                    <div id="genModeIndicator" class="form-hint">Select a source sheet and map headers below</div>
                     
                     <div class="form-group">
-                        <label class="form-label">Sheet Name</label>
-                        <input type="text" class="form-input" id="genSheetName" placeholder="Sheet1">
+                        <label class="form-label">Source Sheet</label>
+                        <select class="form-select" id="sourceSheetForGeneration">
+                            <option value="">-- Select Source Sheet --</option>
+                        </select>
                     </div>
                     
                     <div class="form-group">
-                        <label class="form-label">Number of Rows</label>
-                        <input type="number" class="form-input" id="genRowCount" value="100" min="1" max="10000">
+                        <label class="form-label">Target Sheet</label>
+                        <select class="form-select" id="targetSheetForGeneration">
+                            <option value="">-- Select Target Sheet --</option>
+                        </select>
                     </div>
                     
-                    <div class="form-group">
-                        <label class="form-checkbox">
-                            <input type="checkbox" id="genFirstName" checked>
-                            First Name
-                        </label>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label class="form-checkbox">
-                            <input type="checkbox" id="genLastName" checked>
-                            Last Name
-                        </label>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label class="form-checkbox">
-                            <input type="checkbox" id="genEmail" checked>
-                            E-Mail
-                        </label>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label class="form-label">Email Domain</label>
+                    <div class="form-group" id="emailDomainGroup" style="display: none;">
+                        <label class="form-label">Email Domain (fallback)</label>
                         <input type="text" class="form-input" id="emailDomain" value="example.com" placeholder="example.com">
                     </div>
                     
-                    <div class="form-group">
-                        <label class="form-checkbox">
-                            <input type="checkbox" id="genInstitution" checked>
-                            Institution
-                        </label>
+                    <div id="manualMappingContainer" style="display: none;">
+                        <div class="form-group">
+                            <label class="form-label">Header Mapping</label>
+                            <div id="headerMappingList" class="mapping-list" style="max-height: 300px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px;">
+                                <p class="form-hint">Select a source sheet to see its headers</p>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Rows to Generate</label>
+                            <input type="number" class="form-input" id="genRowCount" value="100" min="1" max="10000">
+                        </div>
+                        
+                        <div class="form-group" id="emailModeGroup" style="display: none;">
+                            <label class="form-label">Email Mode</label>
+                            <select class="form-select" id="emailMode">
+                                <option value="replace-all">Replace full email with pseudo domain</option>
+                                <option value="preserve-domain">Preserve original domain, replace name only</option>
+                            </select>
+                        </div>
+                        
+                        <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" id="btnGenerate">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                            </svg>
+                            Apply Pseudo Data
+                        </button>
                     </div>
-                    
-                    <div class="form-group">
-                        <label class="form-checkbox">
-                            <input type="checkbox" id="genDates" checked>
-                            Dates
-                        </label>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label class="form-checkbox">
-                            <input type="checkbox" id="genBoolean">
-                            Boolean Values
-                        </label>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label class="form-checkbox">
-                            <input type="checkbox" id="genPhone">
-                            Phone Number
-                        </label>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label class="form-checkbox">
-                            <input type="checkbox" id="genAddress">
-                            Address
-                        </label>
-                    </div>
-                    
-                    <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" id="btnGenerate">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                        </svg>
-                        Generate Sheet
-                    </button>
                 </section>
                 
+                <!-- Wizard Panel (hidden by default) -->
+                <section class="sidebar-section wizard-panel" id="wizardPanel" style="display: none;" role="region" aria-labelledby="wizardTitle">
+                    <div class="wizard-header">
+                        <h2 class="sidebar-title" id="wizardTitle">Pseudonymization Wizard</h2>
+                        <button class="btn btn-secondary btn-sm" id="btnCancelWizard" title="Cancel Wizard">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                            Cancel
+                        </button>
+                    </div>
+                    
+                    <!-- Step Indicator -->
+                    <div class="wizard-step-indicator" id="wizardStepIndicator">
+                        <div class="step-indicator-item active" data-step="1">
+                            <span class="step-number">1</span>
+                            <span class="step-label">Workbook</span>
+                        </div>
+                        <div class="step-indicator-item" data-step="2">
+                            <span class="step-number">2</span>
+                            <span class="step-label">Master Sheet</span>
+                        </div>
+                        <div class="step-indicator-item" data-step="3">
+                            <span class="step-number">3</span>
+                            <span class="step-label">Sample</span>
+                        </div>
+                        <div class="step-indicator-item" data-step="4">
+                            <span class="step-number">4</span>
+                            <span class="step-label">Relationships</span>
+                        </div>
+                        <div class="step-indicator-item" data-step="5">
+                            <span class="step-number">5</span>
+                            <span class="step-label">Columns</span>
+                        </div>
+                        <div class="step-indicator-item" data-step="6">
+                            <span class="step-number">6</span>
+                            <span class="step-label">Pseudonyms</span>
+                        </div>
+                        <div class="step-indicator-item" data-step="7">
+                            <span class="step-number">7</span>
+                            <span class="step-label">Output Mode</span>
+                        </div>
+                        <div class="step-indicator-item" data-step="8">
+                            <span class="step-number">8</span>
+                            <span class="step-label">Crosswalk</span>
+                        </div>
+                        <div class="step-indicator-item" data-step="9">
+                            <span class="step-number">9</span>
+                            <span class="step-label">Output</span>
+                        </div>
+                        <div class="step-indicator-item" data-step="10">
+                            <span class="step-number">10</span>
+                            <span class="step-label">Validate</span>
+                        </div>
+                    </div>
+
+                    <!-- Step Content Area -->
+                    <div class="wizard-step-content" id="wizardStepContent">
+                        <!-- Step content will be rendered dynamically -->
+                    </div>
+
+                    <!-- Wizard Navigation -->
+                    <div class="wizard-navigation">
+                        <button class="btn btn-secondary" id="btnWizardPrev" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                                <polyline points="15 18 9 12 15 6"></polyline>
+                            </svg>
+                            Back
+                        </button>
+                        <button class="btn btn-primary" id="btnWizardNext">
+                            Continue
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Generate Data Section -->
+                <section class="sidebar-section" id="generatorPanel" role="region" aria-labelledby="pseudoDataGenerationTitle">
+                    <h2 class="sidebar-title" id="pseudoDataGenerationTitle">Pseudo Data Generation</h2>
+                    <div id="genModeIndicator" class="form-hint">Select a source sheet and map headers below</div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Source Sheet</label>
+                        <select class="form-select" id="sourceSheetForGeneration">
+                            <option value="">-- Select Source Sheet --</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Target Sheet</label>
+                        <select class="form-select" id="targetSheetForGeneration">
+                            <option value="">-- Select Target Sheet --</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" id="emailDomainGroup" style="display: none;">
+                        <label class="form-label">Email Domain (fallback)</label>
+                        <input type="text" class="form-input" id="emailDomain" value="example.com" placeholder="example.com">
+                    </div>
+                    
+                    <div id="manualMappingContainer" style="display: none;">
+                        <div class="form-group">
+                            <label class="form-label">Header Mapping</label>
+                            <div id="headerMappingList" class="mapping-list" style="max-height: 300px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px;">
+                                <p class="form-hint">Select a source sheet to see its headers</p>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Rows to Generate</label>
+                            <input type="number" class="form-input" id="genRowCount" value="100" min="1" max="10000">
+                        </div>
+                        
+                        <div class="form-group" id="emailModeGroup" style="display: none;">
+                            <label class="form-label">Email Mode</label>
+                            <select class="form-select" id="emailMode">
+                                <option value="replace-all">Replace full email with pseudo domain</option>
+                                <option value="preserve-domain">Preserve original domain, replace name only</option>
+                            </select>
+                        </div>
+                        
+                        <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" id="btnGenerate">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                            </svg>
+                            Apply Pseudo Data
+                        </button>
+                    </div>
+                </section>
+                
+                <!-- Start Pseudonymization Button -->
+                <section class="sidebar-section" id="wizardLauncherSection" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color);">
+                    <button class="btn btn-success" style="width: 100%;" id="btnStartWizard">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                        Start Pseudonymization Wizard
+                    </button>
+                </section>
+
                 <!-- Sheets List -->
-                <section class="sidebar-section">
-                    <h2 class="sidebar-title">Sheets</h2>
+                <section class="sidebar-section" role="region" aria-labelledby="sheetsTitle">
+                    <h2 class="sidebar-title" id="sheetsTitle">Sheets</h2>
                     <ul class="sheet-list" id="sheetList">
                         <li class="empty-state">
                             <p>No sheets yet. Create or import a workbook.</p>
@@ -231,13 +349,16 @@
                     </svg>
                     Crosswalk Mapping
                 </h2>
-                <button class="btn btn-primary" id="btnCreateCrosswalk">
+                <div class="crosswalk-actions">
+                    <span id="crosswalkTargetInfo" class="form-hint">0 matching sheets</span>
+                    <button class="btn btn-primary" id="btnCreateCrosswalk">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
                         <path d="M12 20h9"></path>
                         <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
                     </svg>
                     Create Crosswalk Sheet
                 </button>
+            </div>
             </div>
             
             <div class="stats-grid">
@@ -265,19 +386,35 @@
                 <div class="mapping-arrow">→</div>
                 
                 <div class="mapping-column">
-                    <div class="mapping-column-title">Target Sheet</div>
-                    <select class="form-select" id="targetSheetSelect"></select>
-                    <div class="mapping-list" id="targetColumnList"></div>
+                    <div class="mapping-column-title">Auto-Updating Sheets</div>
+                    <div id="targetSheetInfo" class="form-hint">Select a source sheet to see matching sheets</div>
                 </div>
             </div>
             
             <div class="form-group">
                 <label class="form-label">Crosswalk Formula Type</label>
                 <select class="form-select" id="formulaType">
+                    <option value="DIRECT" selected>Direct Reference (Crosswalk Cascading)</option>
                     <option value="VLOOKUP">VLOOKUP</option>
                     <option value="XLOOKUP">XLOOKUP (Excel 365+)</option>
                     <option value="INDEX_MATCH">INDEX/MATCH</option>
                 </select>
+            </div>
+            
+            <div id="pushToSheetsSection" style="display: none; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                <h3 class="sidebar-title" style="margin-bottom: 0.75rem;">Push Crosswalk to Sheets</h3>
+                <div class="form-group">
+                    <label class="form-label">Select sheets to push pseudo data into</label>
+                    <div id="pushSheetList" style="max-height: 200px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px;">
+                        <p class="form-hint">No target sheets available</p>
+                    </div>
+                </div>
+                <button class="btn btn-success" style="width: 100%; margin-top: 0.5rem;" id="btnPushCrosswalk">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polyline>
+                    </svg>
+                    Push Pseudo Data to Selected Sheets
+                </button>
             </div>
         </div>
     </div>
@@ -369,7 +506,7 @@
     <script src="https://cdn.jsdelivr.net/npm/handsontable@13.1.0/dist/handsontable.full.min.js"></script>
     
     <!-- App Scripts -->
-    <script src="js/data-generator.js"></script>
-    <script src="js/app.js"></script>
+     <script src="js/data-generator.js" defer></script>
+     <script src="js/app.js" defer></script>
 </body>
 </html>

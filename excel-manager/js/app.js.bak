@@ -1,0 +1,1048 @@
+/**
+ * Excel Workbook Manager - Main Application
+ * Handles workbook creation, import/export, sheet management, and crosswalk functionality
+ */
+
+class ExcelWorkbookManager {
+    constructor() {
+        // State
+        this.workbook = null;
+        this.currentSheetIndex = 0;
+        this.hotInstance = null;
+        this.sheetData = {}; // Store raw data for each sheet
+        
+        // DOM Elements
+        this.elements = {
+            btnNewWorkbook: document.getElementById('btnNewWorkbook'),
+            btnNewFromEmpty: document.getElementById('btnNewFromEmpty'),
+            btnImport: document.getElementById('btnImport'),
+            btnExport: document.getElementById('btnExport'),
+            btnGenerate: document.getElementById('btnGenerate'),
+            btnAddSheet: document.getElementById('btnAddSheet'),
+            btnDeleteSheet: document.getElementById('btnDeleteSheet'),
+            btnSelectRows: document.getElementById('btnSelectRows'),
+            btnCreateCrosswalk: document.getElementById('btnCreateCrosswalk'),
+            fileInput: document.getElementById('fileInput'),
+            sheetList: document.getElementById('sheetList'),
+            spreadsheetContainer: document.getElementById('spreadsheetContainer'),
+            emptyState: document.getElementById('emptyState'),
+            crosswalkPanel: document.getElementById('crosswalkPanel'),
+            currentSheetName: document.getElementById('currentSheetName'),
+            hotContainer: document.getElementById('hotContainer'),
+            toastContainer: document.getElementById('toastContainer'),
+            
+            // Generate form
+            genSheetName: document.getElementById('genSheetName'),
+            genRowCount: document.getElementById('genRowCount'),
+            genFieldsContainer: document.getElementById('genFieldsContainer'),
+            genModeIndicator: document.getElementById('genModeIndicator'),
+            emailDomain: document.getElementById('emailDomain'),
+            emailModeGroup: document.getElementById('emailModeGroup'),
+            emailMode: document.getElementById('emailMode'),
+            emailDomainGroup: document.getElementById('emailDomainGroup'),
+            
+            // Crosswalk
+            sourceSheetSelect: document.getElementById('sourceSheetSelect'),
+            sourceColumnList: document.getElementById('sourceColumnList'),
+            targetSheetInfo: document.getElementById('targetSheetInfo'),
+            formulaType: document.getElementById('formulaType'),
+            crosswalkTargetInfo: document.getElementById('crosswalkTargetInfo'),
+            statTotalSheets: document.getElementById('statTotalSheets'),
+            statTotalRows: document.getElementById('statTotalRows'),
+            statTotalCols: document.getElementById('statTotalCols'),
+            
+            // Add Sheet Modal
+            addSheetModal: document.getElementById('addSheetModal'),
+            newSheetName: document.getElementById('newSheetName'),
+            newSheetCols: document.getElementById('newSheetCols'),
+            newSheetRows: document.getElementById('newSheetRows'),
+            btnConfirmAddSheet: document.getElementById('btnConfirmAddSheet'),
+            
+            // Select Rows Modal
+            selectRowsModal: document.getElementById('selectRowsModal'),
+            randomRowCount: document.getElementById('randomRowCount'),
+            rowAction: document.getElementById('rowAction'),
+            selectedRowsSheetName: document.getElementById('selectedRowsSheetName'),
+            btnConfirmSelectRows: document.getElementById('btnConfirmSelectRows')
+        };
+        
+        this.init();
+    }
+    
+    init() {
+        this.bindEvents();
+        this.loadInitialState();
+    }
+    
+    bindEvents() {
+        // Header buttons
+        this.elements.btnNewWorkbook.addEventListener('click', () => this.createNewWorkbook());
+        this.elements.btnNewFromEmpty.addEventListener('click', () => this.createNewWorkbook());
+        this.elements.btnImport.addEventListener('click', () => this.elements.fileInput.click());
+        this.elements.btnExport.addEventListener('click', () => this.exportWorkbook());
+        this.elements.fileInput.addEventListener('change', (e) => this.handleFileImport(e));
+        
+        // Generate button
+        this.elements.btnGenerate.addEventListener('click', () => this.generateSheet());
+        
+        // Sheet management
+        this.elements.btnAddSheet.addEventListener('click', () => this.openModal('addSheetModal'));
+        this.elements.btnDeleteSheet.addEventListener('click', () => this.deleteCurrentSheet());
+        this.elements.btnSelectRows.addEventListener('click', () => this.openModal('selectRowsModal'));
+        
+        // Crosswalk
+        this.elements.btnCreateCrosswalk.addEventListener('click', () => this.createCrosswalkSheet());
+        this.elements.sourceSheetSelect.addEventListener('change', () => this.updateColumnMapping());
+        
+        // Modal confirmations
+        this.elements.btnConfirmAddSheet.addEventListener('click', () => this.addNewSheet());
+        this.elements.btnConfirmSelectRows.addEventListener('click', () => this.selectRandomRows());
+        
+        // Modal close handlers
+        document.querySelectorAll('[data-modal]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const modalId = e.target.dataset.modal;
+                if (modalId) this.closeModal(modalId);
+            });
+        });
+        
+        // Close modal on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) {
+                    this.closeModal(overlay.id);
+                }
+            });
+        });
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.active').forEach(modal => {
+                    this.closeModal(modal.id);
+                });
+            }
+            // Ctrl+S to export
+            if (e.ctrlKey && e.key === 's' && this.workbook) {
+                e.preventDefault();
+                this.exportWorkbook();
+            }
+        });
+    }
+    
+    loadInitialState() {
+        // Check if there's saved state in localStorage
+        const savedState = localStorage.getItem('excelWorkbookState');
+        if (savedState) {
+            try {
+                const state = JSON.parse(savedState);
+                if (state.sheetData && Object.keys(state.sheetData).length > 0) {
+                    this.sheetData = state.sheetData;
+                    this.currentSheetIndex = state.currentSheetIndex || 0;
+                    
+                    // Reconstruct workbook from sheetData
+                    this.workbook = XLSX.utils.book_new();
+                    Object.keys(this.sheetData).forEach(sheetName => {
+                        const ws = XLSX.utils.aoa_to_sheet(this.sheetData[sheetName]);
+                        XLSX.utils.book_append_sheet(this.workbook, ws, sheetName);
+                    });
+                    
+                    this.updateUI();
+                    this.showToast('Restored previous session', 'info');
+                }
+            } catch (e) {
+                console.log('No valid saved state found');
+            }
+        }
+    }
+
+    saveState() {
+        if (!this.workbook || !this.sheetData) return;
+        try {
+            const state = {
+                sheetData: this.sheetData,
+                currentSheetIndex: this.currentSheetIndex,
+                savedAt: Date.now()
+            };
+            localStorage.setItem('excelWorkbookState', JSON.stringify(state));
+        } catch (e) {
+            console.warn('Could not save state to localStorage:', e);
+        }
+    }
+    
+    createNewWorkbook() {
+        this.workbook = XLSX.utils.book_new();
+        this.sheetData = {};
+        this.currentSheetIndex = 0;
+        
+        // Add initial empty sheet
+        const initialData = DataGenerator.generateEmptySheet(10, 100);
+        this.addSheetToWorkbook('Sheet1', initialData);
+        
+        this.updateUI();
+        this.showToast('New workbook created successfully', 'success');
+        this.saveState();
+    }
+    
+    handleFileImport(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        
+        reader.onload = (e) => {
+            try {
+                const data = new Uint8Array(e.target.result);
+                this.workbook = XLSX.read(data, { type: 'array', cellStyles: true });
+                
+                // Load all sheet data
+                this.sheetData = {};
+                this.workbook.SheetNames.forEach((sheetName, index) => {
+                    const worksheet = this.workbook.Sheets[sheetName];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    this.sheetData[sheetName] = jsonData;
+                });
+                
+                this.currentSheetIndex = 0;
+                this.updateUI();
+                this.saveState();
+                this.showToast(`Imported "${file.name}" successfully`, 'success');
+                
+                // Reset file input
+                event.target.value = '';
+            } catch (error) {
+                console.error('Import error:', error);
+                this.showToast('Error importing file. Please ensure it\'s a valid Excel file.', 'error');
+            }
+        };
+        
+        reader.onerror = () => {
+            this.showToast('Error reading file', 'error');
+        };
+        
+        reader.readAsArrayBuffer(file);
+    }
+    
+    exportWorkbook() {
+        if (!this.workbook) {
+            this.showToast('No workbook to export', 'error');
+            return;
+        }
+        
+        try {
+            // Update workbook with current data from Handsontable
+            this.syncCurrentSheetData();
+            
+            // Generate Excel file
+            const wbout = XLSX.write(this.workbook, { bookType: 'xlsx', type: 'array' });
+            const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            
+            // Download using FileSaver
+            saveAs(blob, this.workbook.Properties?.Title || 'workbook.xlsx');
+            
+            this.showToast('Workbook exported successfully', 'success');
+        } catch (error) {
+            console.error('Export error:', error);
+            this.showToast('Error exporting workbook', 'error');
+        }
+    }
+    
+    generateSheet() {
+        const sheetName = this.elements.genSheetName.value.trim() || `Sheet${Object.keys(this.sheetData).length + 1}`;
+        const rowCount = parseInt(this.elements.genRowCount.value) || 100;
+        
+        // Read dynamically generated fields
+        const fieldCheckboxes = this.elements.genFieldsContainer.querySelectorAll('.gen-field-check');
+        const fields = {};
+        fieldCheckboxes.forEach(cb => {
+            fields[cb.dataset.field] = cb.checked;
+        });
+        
+        const options = {
+            emailDomain: this.elements.emailDomain.value.trim() || 'example.com',
+            emailMode: this.elements.emailMode.value,
+            preserveDomain: this.elements.emailMode.value === 'preserve-domain'
+        };
+        
+        // Auto-enable firstName/lastName if email is checked but names are disabled
+        if (fields.email && !fields.firstName && !fields.lastName) {
+            fields.firstName = true;
+            fields.lastName = true;
+            this.showToast('First Name and Last Name auto-enabled for Email generation', 'info');
+        }
+        
+        let data;
+        const hasWorkbook = this.workbook && this.workbook.SheetNames.length > 0;
+        const currentSheetName = hasWorkbook ? this.workbook.SheetNames[this.currentSheetIndex] : null;
+        const currentData = currentSheetName ? (this.sheetData[currentSheetName] || []) : [];
+        
+        if (currentData.length > 0) {
+            // We have headers from the current sheet — preserve original header names
+            const headers = currentData[0];
+            const fieldTypes = headers.map(h => DataGenerator.detectFieldType(h));
+            
+            // Filter headers to only include checked field types
+            const selectedHeaders = [];
+            const selectedFieldTypes = [];
+            headers.forEach((header, idx) => {
+                const fieldType = fieldTypes[idx];
+                if (fieldType && fields[fieldType]) {
+                    selectedHeaders.push(header);
+                    selectedFieldTypes.push(fieldType);
+                }
+            });
+            
+            if (selectedHeaders.length > 0) {
+                // Generate data preserving original header names
+                data = DataGenerator.generateFromHeaders(selectedHeaders, rowCount, {
+                    emailDomain: options.emailDomain,
+                    emailMode: options.emailMode,
+                    preserveDomain: options.preserveDomain
+                });
+            } else {
+                // No detected fields, fall back to manual mode
+                const manualHeaders = [];
+                if (fields.firstName) manualHeaders.push('First Name');
+                if (fields.lastName) manualHeaders.push('Last Name');
+                if (fields.email) manualHeaders.push('E-Mail');
+                if (fields.institution) manualHeaders.push('Institution');
+                if (fields.dates) manualHeaders.push('Date');
+                if (fields.boolean) manualHeaders.push('Active');
+                if (fields.phone) manualHeaders.push('Phone');
+                if (fields.address) manualHeaders.push('Address');
+                
+                data = DataGenerator.generateData(rowCount, {
+                    firstName: !!fields.firstName,
+                    lastName: !!fields.lastName,
+                    email: !!fields.email,
+                    emailDomain: options.emailDomain,
+                    emailMode: options.emailMode,
+                    preserveDomain: options.preserveDomain,
+                    institution: !!fields.institution,
+                    dates: !!fields.dates,
+                    boolean: !!fields.boolean,
+                    phone: !!fields.phone,
+                    address: !!fields.address
+                });
+            }
+        } else {
+            // No headers available, use manual generation
+            const manualHeaders = [];
+            if (fields.firstName) manualHeaders.push('First Name');
+            if (fields.lastName) manualHeaders.push('Last Name');
+            if (fields.email) manualHeaders.push('E-Mail');
+            if (fields.institution) manualHeaders.push('Institution');
+            if (fields.dates) manualHeaders.push('Date');
+            if (fields.boolean) manualHeaders.push('Active');
+            if (fields.phone) manualHeaders.push('Phone');
+            if (fields.address) manualHeaders.push('Address');
+            
+            data = DataGenerator.generateData(rowCount, {
+                firstName: !!fields.firstName,
+                lastName: !!fields.lastName,
+                email: !!fields.email,
+                emailDomain: options.emailDomain,
+                emailMode: options.emailMode,
+                preserveDomain: options.preserveDomain,
+                institution: !!fields.institution,
+                dates: !!fields.dates,
+                boolean: !!fields.boolean,
+                phone: !!fields.phone,
+                address: !!fields.address
+            });
+        }
+        
+        if (this.workbook) {
+            this.addSheetToWorkbook(sheetName, data);
+            this.updateUI();
+            this.showToast(`Generated sheet "${sheetName}" with ${rowCount} rows`, 'success');
+        } else {
+            // Create new workbook with generated data
+            this.createNewWorkbook();
+            // Replace the default sheet
+            XLSX.utils.book_delete_sheet(this.workbook, 'Sheet1');
+            this.addSheetToWorkbook(sheetName, data);
+            delete this.sheetData['Sheet1'];
+            this.saveState();
+            this.updateUI();
+            this.showToast(`Created new workbook with generated sheet "${sheetName}"`, 'success');
+        }
+    }
+    
+    addSheetToWorkbook(name, data) {
+        const worksheet = XLSX.utils.aoa_to_sheet(data);
+        XLSX.utils.book_append_sheet(this.workbook, worksheet, name);
+        this.sheetData[name] = data;
+        this.saveState();
+    }
+    
+    updateUI() {
+        if (!this.workbook || this.workbook.SheetNames.length === 0) {
+            this.elements.spreadsheetContainer.style.display = 'none';
+            this.elements.emptyState.style.display = 'block';
+            this.elements.crosswalkPanel.classList.remove('active');
+            this.elements.btnExport.disabled = true;
+            this.elements.btnAddSheet.disabled = true;
+            this.updateGeneratorForCurrentSheet();
+            return;
+        }
+        
+        this.elements.spreadsheetContainer.style.display = 'block';
+        this.elements.emptyState.style.display = 'none';
+        this.elements.crosswalkPanel.classList.add('active');
+        this.elements.btnExport.disabled = false;
+        this.elements.btnAddSheet.disabled = false;
+        
+        this.updateSheetList();
+        this.updateCrosswalkPanel();
+        this.renderCurrentSheet();
+        this.updateStats();
+        this.updateGeneratorForCurrentSheet();
+    }
+    
+    updateSheetList() {
+        const sheetNames = this.workbook.SheetNames;
+        
+        if (sheetNames.length === 0) {
+            this.elements.sheetList.innerHTML = '<li class="empty-state"><p>No sheets</p></li>';
+            return;
+        }
+        
+        this.elements.sheetList.innerHTML = sheetNames.map((name, index) => `
+            <li class="sheet-item ${index === this.currentSheetIndex ? 'active' : ''}" data-index="${index}">
+                <div class="sheet-item-name">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="3" y1="9" x2="21" y2="9"></line>
+                        <line x1="9" y1="21" x2="9" y2="9"></line>
+                    </svg>
+                    <span>${this.escapeHtml(name)}</span>
+                </div>
+                <div class="sheet-item-actions">
+                    ${sheetNames.length > 1 ? `
+                        <button class="sheet-action-btn btn-delete-sheet" data-index="${index}" title="Delete sheet">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                        </button>
+                    ` : ''}
+                </div>
+            </li>
+        `).join('');
+        
+        // Add click handlers
+        this.elements.sheetList.querySelectorAll('.sheet-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                if (!e.target.closest('.btn-delete-sheet')) {
+                    const index = parseInt(item.dataset.index);
+                    this.switchToSheet(index);
+                }
+            });
+        });
+        
+        this.elements.sheetList.querySelectorAll('.btn-delete-sheet').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const index = parseInt(btn.dataset.index);
+                this.deleteSheet(index);
+            });
+        });
+    }
+    
+    switchToSheet(index) {
+        if (index < 0 || index >= this.workbook.SheetNames.length) return;
+        
+        // Sync current sheet data before switching
+        this.syncCurrentSheetData();
+        
+        this.currentSheetIndex = index;
+        this.updateSheetList();
+        this.renderCurrentSheet();
+        this.updateGeneratorForCurrentSheet();
+    }
+    
+    renderCurrentSheet() {
+        const sheetName = this.workbook.SheetNames[this.currentSheetIndex];
+        this.elements.currentSheetName.textContent = sheetName;
+        
+        const data = this.sheetData[sheetName] || [];
+        
+        // Destroy existing instance
+        if (this.hotInstance) {
+            this.hotInstance.destroy();
+        }
+        
+        // Create Handsontable instance
+        const headers = data.length > 0 ? data[0] : [];
+        const rowData = data.length > 1 ? data.slice(1) : [];
+        
+        this.hotInstance = new Handsontable(this.elements.hotContainer, {
+            data: rowData,
+            colHeaders: headers,
+            rowHeaders: true,
+            width: '100%',
+            height: 'auto',
+            autoWrapRow: true,
+            autoWrapCol: true,
+            licenseKey: 'non-commercial-and-evaluation',
+            contextMenu: true,
+            formulas: {
+                engine: HyperFormula
+            },
+            conditionalFormatting: {
+                highlightStyle: {
+                    backgroundColor: '#ffe6e6'
+                }
+            },
+            cells: function(row, col) {
+                const cellProperties = {};
+                // Add basic validation and formatting
+                return cellProperties;
+            },
+            afterChange: (changes, source) => {
+                if (source !== 'loadData') {
+                    this.syncCurrentSheetData();
+                    // If headers changed, update the generator form
+                    if (changes) {
+                        const headerChanged = changes.some(([row]) => row === 0);
+                        if (headerChanged) {
+                            this.updateGeneratorForCurrentSheet();
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    syncCurrentSheetData() {
+        if (!this.hotInstance || !this.workbook) return;
+        
+        const sheetName = this.workbook.SheetNames[this.currentSheetIndex];
+        const headers = this.hotInstance.getColHeader();
+        const rowData = this.hotInstance.getData();
+        
+        // Combine headers and data
+        const fullData = [headers, ...rowData];
+        this.sheetData[sheetName] = fullData;
+        
+        // Update workbook
+        const worksheet = XLSX.utils.aoa_to_sheet(fullData);
+        this.workbook.Sheets[sheetName] = worksheet;
+        this.saveState();
+    }
+    
+    addNewSheet() {
+        const name = this.elements.newSheetName.value.trim() || `Sheet${this.workbook.SheetNames.length + 1}`;
+        const cols = parseInt(this.elements.newSheetCols.value) || 10;
+        const rows = parseInt(this.elements.newSheetRows.value) || 100;
+        
+        // Check if sheet name already exists
+        if (this.workbook.SheetNames.includes(name)) {
+            this.showToast('A sheet with this name already exists', 'error');
+            this.closeModal('addSheetModal');
+            return;
+        }
+        
+        const data = DataGenerator.generateEmptySheet(cols, rows);
+        this.addSheetToWorkbook(name, data);
+        
+        this.closeModal('addSheetModal');
+        this.updateUI();
+        
+        // Switch to new sheet
+        const newIndex = this.workbook.SheetNames.indexOf(name);
+        this.switchToSheet(newIndex);
+        
+        this.showToast(`Added new sheet "${name}"`, 'success');
+        
+        // Reset form
+        this.elements.newSheetName.value = '';
+    }
+    
+    deleteCurrentSheet() {
+        if (this.workbook.SheetNames.length <= 1) {
+            this.showToast('Cannot delete the last sheet', 'error');
+            return;
+        }
+        
+        this.deleteSheet(this.currentSheetIndex);
+    }
+    
+    deleteSheet(index) {
+        const sheetName = this.workbook.SheetNames[index];
+        
+        if (confirm(`Are you sure you want to delete sheet "${sheetName}"?`)) {
+            XLSX.utils.book_delete_sheet(this.workbook, sheetName);
+            delete this.sheetData[sheetName];
+            
+            // Adjust current index
+            if (index <= this.currentSheetIndex && this.currentSheetIndex > 0) {
+                this.currentSheetIndex--;
+            }
+            
+            this.updateUI();
+            this.showToast(`Deleted sheet "${sheetName}"`, 'success');
+            this.saveState();
+        }
+    }
+    
+    openModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.classList.add('active');
+        }
+    }
+    
+    closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.classList.remove('active');
+        }
+    }
+    
+    selectRandomRows() {
+        const count = parseInt(this.elements.randomRowCount.value) || 10;
+        const action = this.elements.rowAction.value;
+        const newSheetName = this.elements.selectedRowsSheetName.value.trim() || `Selected_${Date.now()}`;
+        
+        const sheetName = this.workbook.SheetNames[this.currentSheetIndex];
+        const data = this.sheetData[sheetName];
+        
+        if (!data || data.length <= 1) {
+            this.showToast('No data to select from', 'error');
+            this.closeModal('selectRowsModal');
+            return;
+        }
+        
+        const headers = data[0];
+        const rows = data.slice(1);
+        
+        if (rows.length === 0) {
+            this.showToast('No data rows available', 'error');
+            this.closeModal('selectRowsModal');
+            return;
+        }
+        
+        // Select random rows
+        const selectedIndices = new Set();
+        while (selectedIndices.size < Math.min(count, rows.length)) {
+            selectedIndices.add(Math.floor(Math.random() * rows.length));
+        }
+        
+        const selectedRows = Array.from(selectedIndices).map(i => rows[i]);
+        const newData = [headers, ...selectedRows];
+        
+        // Add as new sheet
+        this.addSheetToWorkbook(newSheetName, newData);
+        
+        if (action === 'move') {
+            // Remove selected rows from current sheet
+            const remainingRows = rows.filter((_, i) => !selectedIndices.has(i));
+            const updatedData = [headers, ...remainingRows];
+            this.sheetData[sheetName] = updatedData;
+            const worksheet = XLSX.utils.aoa_to_sheet(updatedData);
+            this.workbook.Sheets[sheetName] = worksheet;
+        }
+        
+        this.closeModal('selectRowsModal');
+        this.updateUI();
+        
+        // Switch to new sheet
+        const newIndex = this.workbook.SheetNames.indexOf(newSheetName);
+        this.switchToSheet(newIndex);
+        
+        this.showToast(`Selected ${selectedRows.length} rows to "${newSheetName}"`, 'success');
+        this.saveState();
+        
+        // Reset form
+        this.elements.selectedRowsSheetName.value = '';
+    }
+    
+    updateCrosswalkPanel() {
+        const sheetNames = this.workbook.SheetNames;
+        
+        // Update source select
+        this.elements.sourceSheetSelect.innerHTML = sheetNames.map(name => 
+            `<option value="${this.escapeHtml(name)}">${this.escapeHtml(name)}</option>`
+        ).join('');
+        
+        this.updateColumnMapping();
+    }
+    
+    updateColumnMapping() {
+        const sourceSheet = this.elements.sourceSheetSelect.value;
+        const sourceData = this.sheetData[sourceSheet] || [];
+        const sourceColumns = sourceData.length > 0 ? sourceData[0] : [];
+        
+        // Find matching sheets based on headers
+        const sourceHeaders = sourceColumns.map(h => String(h).toLowerCase());
+        const targetSheetsInfo = [];
+        
+        this.workbook.SheetNames.forEach(name => {
+            if (name === sourceSheet) return;
+            const targetData = this.sheetData[name] || [];
+            if (targetData.length === 0) return;
+            
+            const targetHeaders = targetData[0].map(h => String(h).toLowerCase());
+            const matchCount = sourceHeaders.filter(s => 
+                targetHeaders.some(t => t.includes(s) || s.includes(t))
+            ).length;
+            
+            targetSheetsInfo.push({ name, matchCount });
+        });
+        
+        // Render source columns with checkboxes
+        this.elements.sourceColumnList.innerHTML = sourceColumns.map((col, i) => `
+            <div class="mapping-item">
+                <input type="checkbox" class="source-col-check" id="source-col-${i}" value="${i}" checked>
+                <label for="source-col-${i}">${this.escapeHtml(String(col))}</label>
+            </div>
+        `).join('') || '<p style="color: var(--text-secondary); font-size: 0.875rem;">No columns</p>';
+        
+        // Update target sheet info
+        if (targetSheetsInfo.length > 0) {
+            const sheetNames = targetSheetsInfo.map(t => t.name).join(', ');
+            const matchDetails = targetSheetsInfo.map(t => `${t.name} (${t.matchCount} matches)`).join('; ');
+            this.elements.targetSheetInfo.innerHTML = `<strong>${targetSheetsInfo.length} sheet(s)</strong><br><small>${this.escapeHtml(matchDetails)}</small>`;
+        } else {
+            this.elements.targetSheetInfo.innerHTML = '<span style="color: var(--text-secondary);">No matching sheets found</span>';
+        }
+        
+        // Wire up source checkbox changes
+        this.elements.sourceColumnList.querySelectorAll('.source-col-check').forEach(cb => {
+            cb.addEventListener('change', () => {
+                // Just re-validate and toast feedback
+                const checkedCount = this.elements.sourceColumnList.querySelectorAll('.source-col-check:checked').length;
+                if (checkedCount === 0) {
+                    this.showToast('Select at least one column to create crosswalk', 'warning');
+                }
+            });
+        });
+    }
+    
+    createCrosswalkSheet() {
+        const sourceSheet = this.elements.sourceSheetSelect.value;
+        const formulaType = this.elements.formulaType.value;
+        
+        const sourceData = this.sheetData[sourceSheet] || [];
+        if (sourceData.length < 2) {
+            this.showToast('Source sheet must have data rows', 'error');
+            return;
+        }
+        
+        const sourceHeaders = sourceData[0];
+        const crosswalkName = `Crosswalk_${Date.now()}`;
+        
+        // Create crosswalk master sheet with source data values
+        this.addSheetToWorkbook(crosswalkName, sourceData);
+        this.syncCurrentSheetData();
+        
+        // Find all matching sheets and inject formulas
+        const targetSheets = this.workbook.SheetNames.filter(name => 
+            name !== sourceSheet && name !== crosswalkName
+        );
+        
+        let sheetsUpdated = 0;
+        
+        targetSheets.forEach(targetName => {
+            const targetData = this.sheetData[targetName] || [];
+            if (targetData.length < 2) return;
+            
+            const targetHeaders = targetData[0];
+            const matches = [];
+            
+            sourceHeaders.forEach((sHeader, sIdx) => {
+                const tIdx = targetHeaders.findIndex(tHeader => 
+                    String(tHeader).toLowerCase().includes(String(sHeader).toLowerCase()) ||
+                    String(sHeader).toLowerCase().includes(String(tHeader).toLowerCase())
+                );
+                if (tIdx !== -1) {
+                    matches.push({ sourceCol: sIdx, targetCol: tIdx, header: sHeader });
+                }
+            });
+            
+            if (matches.length === 0) return;
+            
+            // Find a common key column between source and target for lookup formulas
+            // Prefer columns named "id", "key", or the first overlapping column
+            const sourceKeyIdx = sourceHeaders.findIndex(sHeader => 
+                String(sHeader).toLowerCase().includes('id') || 
+                String(sHeader).toLowerCase().includes('key') ||
+                String(sHeader).toLowerCase().includes('email') ||
+                String(sHeader).toLowerCase().includes('name')
+            );
+            const targetKeyIdx = targetHeaders.findIndex(tHeader => {
+                const tHeaderLower = String(tHeader).toLowerCase();
+                return sourceKeyIdx >= 0 && tHeaderLower === String(sourceHeaders[sourceKeyIdx]).toLowerCase();
+            });
+            
+            const hasCommonKey = sourceKeyIdx >= 0 && targetKeyIdx >= 0;
+            const keySourceCol = hasCommonKey ? sourceKeyIdx : 0;
+            const keyTargetCol = hasCommonKey ? targetKeyIdx : 0;
+            
+            // Inject formulas into target sheet
+            const maxRows = Math.min(sourceData.length - 1, targetData.length - 1);
+            for (let rowIdx = 1; rowIdx <= maxRows; rowIdx++) {
+                matches.forEach(match => {
+                    const sourceColLetter = this.columnIndexToLetter(match.sourceCol + 1);
+                    const targetColLetter = this.columnIndexToLetter(match.targetCol + 1);
+                    const keySourceLetter = this.columnIndexToLetter(keySourceCol + 1);
+                    const keyTargetLetter = this.columnIndexToLetter(keyTargetCol + 1);
+                    
+                    let formula;
+                    switch (formulaType) {
+                        case 'VLOOKUP':
+                            if (hasCommonKey) {
+                                formula = `=VLOOKUP(${keyTargetLetter}${rowIdx + 1},'${crosswalkName}'!$A:$${sourceColLetter},${match.sourceCol + 1},FALSE)`;
+                            } else {
+                                // Fallback to direct reference if no common key
+                                formula = `='${crosswalkName}'!${sourceColLetter}${rowIdx + 1}`;
+                            }
+                            break;
+                        case 'XLOOKUP':
+                            if (hasCommonKey) {
+                                formula = `=XLOOKUP(${keyTargetLetter}${rowIdx + 1},'${crosswalkName}'!$A:$A,'${crosswalkName}'!$${sourceColLetter}:$${sourceColLetter})`;
+                            } else {
+                                formula = `='${crosswalkName}'!${sourceColLetter}${rowIdx + 1}`;
+                            }
+                            break;
+                        case 'INDEX_MATCH':
+                            if (hasCommonKey) {
+                                formula = `=INDEX('${crosswalkName}'!$${sourceColLetter}:$${sourceColLetter},MATCH(${keyTargetLetter}${rowIdx + 1},'${crosswalkName}'!$A:$A,0))`;
+                            } else {
+                                formula = `='${crosswalkName}'!${sourceColLetter}${rowIdx + 1}`;
+                            }
+                            break;
+                        default:
+                            formula = `='${crosswalkName}'!${sourceColLetter}${rowIdx + 1}`;
+                    }
+                    
+                    targetData[rowIdx][match.targetCol] = formula;
+                });
+            }
+            
+            // Update sheetData and workbook
+            this.sheetData[targetName] = targetData;
+            const worksheet = XLSX.utils.aoa_to_sheet(targetData);
+            this.workbook.Sheets[targetName] = worksheet;
+            sheetsUpdated++;
+        });
+        
+        this.updateUI();
+        
+        // Switch to crosswalk sheet
+        const newIndex = this.workbook.SheetNames.indexOf(crosswalkName);
+        this.switchToSheet(newIndex);
+        
+        this.showToast(`Created crosswalk "${crosswalkName}" — updated ${sheetsUpdated} sheet(s)`, 'success');
+        this.saveState();
+    }
+    
+    generateFormula(formulaType, mapping, sourceSheet, rowNum) {
+        const sourceColLetter = this.columnIndexToLetter(mapping.sourceCol + 1);
+        
+        switch (formulaType) {
+            case 'VLOOKUP':
+                return `=VLOOKUP($A${rowNum},'${sourceSheet}'!$A:$${sourceColLetter},${mapping.sourceCol + 1},FALSE)`;
+            
+            case 'XLOOKUP':
+                return `=XLOOKUP($A${rowNum},'${sourceSheet}'!$A:$A,'${sourceSheet}'!$${sourceColLetter}:$${sourceColLetter})`;
+            
+            case 'INDEX_MATCH':
+                return `=INDEX('${sourceSheet}'!$${sourceColLetter}:$${sourceColLetter},MATCH($A${rowNum},'${sourceSheet}'!$A:$A,0))`;
+            
+            default:
+                return `='${sourceSheet}'!${sourceColLetter}${rowNum}`;
+        }
+    }
+    
+    columnIndexToLetter(col) {
+        let letter = '';
+        while (col > 0) {
+            col--;
+            letter = String.fromCharCode(65 + (col % 26)) + letter;
+            col = Math.floor(col / 26);
+        }
+        return letter;
+    }
+    
+    updateStats() {
+        const sheetNames = this.workbook.SheetNames;
+        
+        let totalRows = 0;
+        let totalCols = 0;
+        
+        sheetNames.forEach(name => {
+            const data = this.sheetData[name] || [];
+            totalRows += Math.max(0, data.length - 1); // Exclude header
+            if (data.length > 0) {
+                totalCols = Math.max(totalCols, data[0].length);
+            }
+        });
+        
+        this.elements.statTotalSheets.textContent = sheetNames.length;
+        this.elements.statTotalRows.textContent = totalRows.toLocaleString();
+        this.elements.statTotalCols.textContent = totalCols;
+    }
+
+    updateGeneratorForCurrentSheet() {
+        const container = this.elements.genFieldsContainer;
+        const hasWorkbook = this.workbook && this.workbook.SheetNames.length > 0;
+        const sheetName = hasWorkbook ? this.workbook.SheetNames[this.currentSheetIndex] : null;
+        const data = sheetName ? (this.sheetData[sheetName] || []) : [];
+        
+        if (!hasWorkbook || data.length === 0) {
+            // No workbook or no headers — show message
+            container.innerHTML = '<div class="form-group"><label class="form-hint">Create a sheet with headers first, or import a workbook.</label></div>';
+            this.elements.genModeIndicator.textContent = 'Manual mode';
+            this.elements.genModeIndicator.className = 'form-hint';
+            this.elements.emailModeGroup.style.display = 'none';
+            this.elements.emailDomainGroup.style.display = 'none';
+            return;
+        }
+        
+        const headers = data[0];
+        const detectedFields = {};
+        const headerFieldMap = new Map(); // header -> fieldType
+        
+        headers.forEach(header => {
+            const fieldType = DataGenerator.detectFieldType(header);
+            if (fieldType) {
+                detectedFields[fieldType] = true;
+                headerFieldMap.set(header, fieldType);
+            }
+        });
+        
+        if (Object.keys(detectedFields).length > 0) {
+            const fieldNames = Object.keys(detectedFields).map(k => {
+                const map = {firstName:'First Name', lastName:'Last Name', email:'E-Mail', institution:'Institution', date:'Date', boolean:'Boolean', phone:'Phone', address:'Address'};
+                return map[k] || k;
+            });
+            this.elements.genModeIndicator.textContent = `Header-aware: ${fieldNames.length} field(s) detected`;
+            this.elements.genModeIndicator.className = 'form-hint detected';
+        } else {
+            this.elements.genModeIndicator.textContent = 'Manual mode';
+            this.elements.genModeIndicator.className = 'form-hint';
+        }
+        
+        // Build dynamic field checkboxes from detected fields
+        const fieldOrder = ['firstName', 'lastName', 'email', 'institution', 'dates', 'boolean', 'phone', 'address'];
+        const fieldLabels = {
+            firstName: 'First Name',
+            lastName: 'Last Name',
+            email: 'E-Mail',
+            institution: 'Institution',
+            dates: 'Dates',
+            boolean: 'Boolean',
+            phone: 'Phone',
+            address: 'Address'
+        };
+        
+        let fieldsHtml = '';
+        fieldOrder.forEach(fieldType => {
+            if (detectedFields[fieldType]) {
+                const isChecked = detectedFields[fieldType] ? 'checked' : '';
+                const label = fieldLabels[fieldType] || fieldType;
+                fieldsHtml += `
+                    <div class="form-group">
+                        <label class="form-checkbox">
+                            <input type="checkbox" class="gen-field-check" data-field="${fieldType}" ${isChecked}>
+                            ${label}
+                        </label>
+                    </div>
+                `;
+            }
+        });
+        
+        // If no fields detected, show manual option to generate generic data
+        if (fieldsHtml === '') {
+            fieldsHtml = `
+                <div class="form-group">
+                    <label class="form-hint">No recognized headers detected. You can still generate data using manual mode below.</label>
+                </div>
+                <div class="form-group">
+                    <label class="form-checkbox">
+                        <input type="checkbox" class="gen-field-check" data-field="firstName" checked>
+                        First Name
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label class="form-checkbox">
+                        <input type="checkbox" class="gen-field-check" data-field="lastName" checked>
+                        Last Name
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label class="form-checkbox">
+                        <input type="checkbox" class="gen-field-check" data-field="email" checked>
+                        E-Mail
+                    </label>
+                </div>
+            `;
+            this.elements.genModeIndicator.textContent = 'Manual mode';
+            this.elements.genModeIndicator.className = 'form-hint';
+        }
+        
+        container.innerHTML = fieldsHtml;
+        
+        // Show/hide email-specific options based on whether email field is detected
+        const hasEmail = detectedFields.email;
+        this.elements.emailDomainGroup.style.display = hasEmail ? 'block' : 'none';
+        this.elements.emailModeGroup.style.display = hasEmail ? 'block' : 'none';
+        
+        // Wire up individual field checkboxes to auto-enable first/last name when email is checked
+        container.querySelectorAll('.gen-field-check').forEach(cb => {
+            cb.addEventListener('change', () => {
+                if (cb.dataset.field === 'email' && cb.checked) {
+                    const firstCb = container.querySelector('.gen-field-check[data-field="firstName"]');
+                    const lastCb = container.querySelector('.gen-field-check[data-field="lastName"]');
+                    if (firstCb && !firstCb.checked) {
+                        firstCb.checked = true;
+                        this.showToast('First Name auto-enabled for Email generation', 'info');
+                    }
+                    if (lastCb && !lastCb.checked) {
+                        lastCb.checked = true;
+                        this.showToast('Last Name auto-enabled for Email generation', 'info');
+                    }
+                }
+            });
+        });
+    }
+    
+    showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        
+        const icons = {
+            success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+            error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>',
+            warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
+            info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>'
+        };
+        
+        toast.innerHTML = `
+            <div class="toast-icon">${icons[type] || icons.info}</div>
+            <div class="toast-message">${this.escapeHtml(message)}</div>
+        `;
+        
+        this.elements.toastContainer.appendChild(toast);
+        
+        // Auto-remove after 4 seconds
+        setTimeout(() => {
+            toast.style.animation = 'slideIn 0.3s reverse';
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
+    }
+    
+    escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+}
+
+// Initialize app when DOM is ready
+document.addEventListener('DOMContentLoaded', () => {
+    window.app = new ExcelWorkbookManager();
+});

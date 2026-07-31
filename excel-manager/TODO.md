@@ -215,7 +215,70 @@ A browser-based Excel workbook manager that can create, modify, import, and expo
 
 ---
 
-## 🔮 Phase 15: Future Enhancements (Optional)
+## ✅ Phase 15: Sampling-Based Pseudonymization Wizard
+
+- [x] Create 10-step wizard UI in `index.html`
+  - [x] Step indicator with progress visualization
+  - [x] Wizard panel with step-by-step navigation
+  - [x] Start wizard and cancel buttons
+- [x] Implement wizard state machine in `js/app.js`
+  - [x] `startPseudonymizationWizard()` - Initialize wizard
+  - [x] `cancelWizard()` - Exit wizard
+  - [x] `wizardNextStep()` / `wizardPrevStep()` - Navigation
+  - [x] `validateWizardStep()` - Step validation
+  - [x] `saveWizardState()` / `loadWizardState()` - Persistence
+- [x] Implement wizard step rendering methods
+  - [x] `renderStep1()` - Welcome/Intro
+  - [x] `renderStep2()` - Select Master Sheet & Key Column
+  - [x] `renderStep3()` - Review Sampled Individuals
+  - [x] `renderStep4()` - Confirm Relationships
+  - [x] `renderStep5()` - Select Columns to Pseudonymize
+  - [x] `renderStep6()` - Generate Pseudonyms
+  - [x] `renderStep7()` - Choose Output Mode
+  - [x] `renderStep8()` - Build Crosswalk Sheet
+  - [x] `renderStep9()` - Apply Output Mode
+  - [x] `renderStep10()` - Validate & Export
+- [x] Add wizard-specific methods
+  - [x] `sampleIndividuals()` - Sample N individuals from master sheet
+  - [x] `discoverRelationships()` - Auto-detect sheet relationships
+  - [x] `generatePseudoIdentities()` - Generate deterministic pseudo identities
+  - [x] `buildCrosswalkRows()` - Build crosswalk data structure
+  - [x] `applyOutputMode()` - Filter sheets or create new workbook
+  - [x] `validateWorkbook()` - Validate pseudonymization results
+- [x] Create Crosswalk sheet with wizard data
+  - [x] `createCrosswalkSheet()` - Wizard version (creates "Crosswalk" sheet)
+  - [x] Rename original to `createCrosswalkSheetLegacy()` - Backward compatibility
+- [x] Apply VLOOKUP formulas to related sheets
+  - [x] `applyCascadingFormulas()` - Add VLOOKUP to related sheets
+  - [x] Use VLOOKUP formulas (not direct refs) to avoid #REF errors
+- [x] Add deterministic pseudo generation to `js/data-generator.js`
+  - [x] `hashString()` - Simple hash for seeding
+  - [x] `seededRandom()` - mulberry32 PRNG
+  - [x] `generatePseudoForIndividual()` - Deterministic pseudo values
+  - [x] `generateAllPseudoIdentities()` - Generate for all sampled
+- [x] Add wizard CSS styles to `css/style.css`
+- [x] Fix critical issues
+  - [x] Add `discoverRelationships` call in wizardNextStep (was never invoked)
+  - [x] Pass original email to generatePseudoForIndividual for preserve-domain
+  - [x] Ensure createCrosswalkSheet and applyCascadingFormulas are called
+
+### Wizard Flow Summary
+| Step | Description |
+|------|-------------|
+| 1 | Welcome/Intro (workbook loaded) |
+| 2 | Select Master Sheet & Key Column, Sample N |
+| 3 | Review/Edit Sampled Individuals |
+| 4 | Confirm Relationships (auto-discovered) |
+| 5 | Select Columns to Pseudonymize |
+| 6 | Generate Pseudonyms (deterministic) |
+| 7 | Choose Output Mode (filter original / new workbook) |
+| 8 | Build Crosswalk (creates sheet + VLOOKUP formulas) |
+| 9 | Apply Output Mode |
+| 10 | Validate & Export |
+
+---
+
+## 🔮 Phase 16: Future Enhancements (Optional)
 
 - [ ] Conditional formatting rules UI
 - [ ] Data validation rules
@@ -265,11 +328,14 @@ A browser-based Excel workbook manager that can create, modify, import, and expo
 
 - **Offline Capability**: After initial page load, all libraries are cached and the app works completely offline
 - **File Protocol**: Designed to work with `file://` protocol - no server needed
-- **Browser Storage**: Uses localStorage for potential state persistence
+- **Browser Storage**: Uses localStorage for state persistence (save/restore on reload)
 - **Memory Considerations**: Large datasets (10,000+ rows) may impact browser performance
 - **Formula Support**: Formulas are written to the Excel file but evaluated when opened in Excel
+- **Header-Aware Generation**: Pseudo-data generator reads current sheet headers and generates matching field options
+- **Dynamic Generator Form**: Generator fields are rendered dynamically based on detected headers, not static checkboxes
+- **Crosswalk Cascading**: Crosswalk sheet is the master source; direct reference formulas cascade changes to all matching sheets
 
 ---
 
-**Last Updated**: 2026-07-29
-**Status**: All Core Features Complete ✅ | Crosswalk Panel Visibility Fixed ✅
+**Last Updated**: 2026-07-30
+**Status**: Sampling Wizard ✅ | Deterministic Pseudonyms ✅ | VLOOKUP Crosswalk ✅ | localStorage Persistence ✅

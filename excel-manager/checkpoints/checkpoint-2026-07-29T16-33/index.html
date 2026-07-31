@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Workbook Manager</title>
+    
+    <!-- Fonts (CDN only - works offline after first load) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Handsontable CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/handsontable@13.1.0/dist/handsontable.full.min.css" rel="stylesheet">
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <h1>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                    <polyline points="10 9 9 9 8 9"></polyline>
+                </svg>
+                Excel Workbook Manager
+            </h1>
+            <div class="header-actions">
+                <button class="btn btn-primary" id="btnNewWorkbook">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="12" y1="18" x2="12" y2="12"></line>
+                        <line x1="9" y1="15" x2="15" y2="15"></line>
+                    </svg>
+                    New Workbook
+                </button>
+                <button class="btn btn-secondary" id="btnImport">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    Import Workbook
+                </button>
+                <button class="btn btn-success" id="btnExport" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    Export Workbook
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <!-- Generate Data Section -->
+                <section class="sidebar-section">
+                    <h2 class="sidebar-title">Pseudo Data Generation</h2>
+                    <div id="genModeIndicator" class="form-hint">Select a source sheet and map headers below</div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Source Sheet</label>
+                        <select class="form-select" id="sourceSheetForGeneration">
+                            <option value="">-- Select Source Sheet --</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Target Sheet</label>
+                        <select class="form-select" id="targetSheetForGeneration">
+                            <option value="">-- Select Target Sheet --</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" id="emailDomainGroup" style="display: none;">
+                        <label class="form-label">Email Domain (fallback)</label>
+                        <input type="text" class="form-input" id="emailDomain" value="example.com" placeholder="example.com">
+                    </div>
+                    
+                    <div id="manualMappingContainer" style="display: none;">
+                        <div class="form-group">
+                            <label class="form-label">Header Mapping</label>
+                            <div id="headerMappingList" class="mapping-list" style="max-height: 300px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px;">
+                                <p class="form-hint">Select a source sheet to see its headers</p>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Rows to Generate</label>
+                            <input type="number" class="form-input" id="genRowCount" value="100" min="1" max="10000">
+                        </div>
+                        
+                        <div class="form-group" id="emailModeGroup" style="display: none;">
+                            <label class="form-label">Email Mode</label>
+                            <select class="form-select" id="emailMode">
+                                <option value="replace-all">Replace full email with pseudo domain</option>
+                                <option value="preserve-domain">Preserve original domain, replace name only</option>
+                            </select>
+                        </div>
+                        
+                        <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" id="btnGenerate">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                            </svg>
+                            Apply Pseudo Data
+                        </button>
+                    </div>
+                </section>
+                
+                <!-- Sheets List -->
+                <section class="sidebar-section">
+                    <h2 class="sidebar-title">Sheets</h2>
+                    <ul class="sheet-list" id="sheetList">
+                        <li class="empty-state">
+                            <p>No sheets yet. Create or import a workbook.</p>
+                        </li>
+                    </ul>
+                    <button class="btn btn-secondary" style="width: 100%; margin-top: 1rem;" id="btnAddSheet" disabled>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Add Sheet
+                    </button>
+                </section>
+            </aside>
+
+            <!-- Spreadsheet Area -->
+            <main>
+                <div id="spreadsheetContainer" class="spreadsheet-container" style="display: none;">
+                    <div class="spreadsheet-header">
+                        <div class="spreadsheet-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="3" y1="9" x2="21" y2="9"></line>
+                                <line x1="9" y1="21" x2="9" y2="9"></line>
+                            </svg>
+                            <span id="currentSheetName">Sheet1</span>
+                        </div>
+                        <div class="spreadsheet-actions">
+                            <button class="btn btn-secondary" id="btnSelectRows">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                                    <polyline points="9 11 12 14 22 4"></polyline>
+                                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                                </svg>
+                                Select Random Rows
+                            </button>
+                            <button class="btn btn-danger" id="btnDeleteSheet">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                                Delete Sheet
+                            </button>
+                        </div>
+                    </div>
+                    <div class="spreadsheet-wrapper">
+                        <div id="hotContainer"></div>
+                    </div>
+                </div>
+                
+                <div id="emptyState" class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                    <h3>No Workbook Loaded</h3>
+                    <p>Create a new workbook or import an existing one to get started.</p>
+                    <button class="btn btn-primary" id="btnNewFromEmpty">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="12" y1="18" x2="12" y2="12"></line>
+                            <line x1="9" y1="15" x2="15" y2="15"></line>
+                        </svg>
+                        Create New Workbook
+                    </button>
+                </div>
+            </main>
+        </div>
+
+        <!-- Crosswalk Panel (hidden until data is loaded) -->
+        <div id="crosswalkPanel" class="crosswalk-panel">
+            <div class="crosswalk-header">
+                <h2 class="crosswalk-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    </svg>
+                    Crosswalk Mapping
+                </h2>
+                <div class="crosswalk-actions">
+                    <span id="crosswalkTargetInfo" class="form-hint">0 matching sheets</span>
+                    <button class="btn btn-primary" id="btnCreateCrosswalk">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                    Create Crosswalk Sheet
+                </button>
+            </div>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="statTotalSheets">0</div>
+                    <div class="stat-label">Total Sheets</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statTotalRows">0</div>
+                    <div class="stat-label">Total Rows</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statTotalCols">0</div>
+                    <div class="stat-label">Total Columns</div>
+                </div>
+            </div>
+            
+            <div class="crosswalk-mapping">
+                <div class="mapping-column">
+                    <div class="mapping-column-title">Source Sheet</div>
+                    <select class="form-select" id="sourceSheetSelect"></select>
+                    <div class="mapping-list" id="sourceColumnList"></div>
+                </div>
+                
+                <div class="mapping-arrow">→</div>
+                
+                <div class="mapping-column">
+                    <div class="mapping-column-title">Auto-Updating Sheets</div>
+                    <div id="targetSheetInfo" class="form-hint">Select a source sheet to see matching sheets</div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Crosswalk Formula Type</label>
+                <select class="form-select" id="formulaType">
+                    <option value="DIRECT" selected>Direct Reference (Crosswalk Cascading)</option>
+                    <option value="VLOOKUP">VLOOKUP</option>
+                    <option value="XLOOKUP">XLOOKUP (Excel 365+)</option>
+                    <option value="INDEX_MATCH">INDEX/MATCH</option>
+                </select>
+            </div>
+            
+            <div id="pushToSheetsSection" style="display: none; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                <h3 class="sidebar-title" style="margin-bottom: 0.75rem;">Push Crosswalk to Sheets</h3>
+                <div class="form-group">
+                    <label class="form-label">Select sheets to push pseudo data into</label>
+                    <div id="pushSheetList" style="max-height: 200px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px;">
+                        <p class="form-hint">No target sheets available</p>
+                    </div>
+                </div>
+                <button class="btn btn-success" style="width: 100%; margin-top: 0.5rem;" id="btnPushCrosswalk">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polyline>
+                    </svg>
+                    Push Pseudo Data to Selected Sheets
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden file input -->
+    <input type="file" id="fileInput" class="hidden-input" accept=".xlsx,.xls">
+
+    <!-- Modals -->
+    <!-- Add Sheet Modal -->
+    <div class="modal-overlay" id="addSheetModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Add New Sheet</h3>
+                <button class="modal-close" data-modal="addSheetModal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Sheet Name</label>
+                    <input type="text" class="form-input" id="newSheetName" placeholder="Sheet2">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Number of Columns</label>
+                    <input type="number" class="form-input" id="newSheetCols" value="10" min="1" max="100">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Number of Rows</label>
+                    <input type="number" class="form-input" id="newSheetRows" value="100" min="1" max="10000">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-modal="addSheetModal">Cancel</button>
+                <button class="btn btn-primary" id="btnConfirmAddSheet">Add Sheet</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Select Rows Modal -->
+    <div class="modal-overlay" id="selectRowsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Select Random Rows</h3>
+                <button class="modal-close" data-modal="selectRowsModal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Number of Rows to Select</label>
+                    <input type="number" class="form-input" id="randomRowCount" value="10" min="1" max="1000">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Action</label>
+                    <select class="form-select" id="rowAction">
+                        <option value="copy">Copy to New Sheet</option>
+                        <option value="move">Move to New Sheet</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">New Sheet Name</label>
+                    <input type="text" class="form-input" id="selectedRowsSheetName" placeholder="SelectedRows">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-modal="selectRowsModal">Cancel</button>
+                <button class="btn btn-primary" id="btnConfirmSelectRows">Select Rows</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Scripts -->
+    <!-- SheetJS for Excel parsing/writing -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- FileSaver for downloading files -->
+    <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+    <!-- HyperFormula for formula engine -->
+    <script src="https://cdn.jsdelivr.net/npm/hyperformula@2.4.0/dist/hyperformula.full.min.js"></script>
+    <!-- Handsontable for spreadsheet UI -->
+    <script src="https://cdn.jsdelivr.net/npm/handsontable@13.1.0/dist/handsontable.full.min.js"></script>
+    
+    <!-- App Scripts -->
+     <script src="js/data-generator.js"></script>
+     <script src="js/app.js"></script>
+</body>
+</html>
